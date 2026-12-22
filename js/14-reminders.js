@@ -118,7 +118,8 @@
   var dang = null;
   function kiemTra() {
     if (dang) return dang;
-    dang = Promise.resolve().then(function () {
+    // v1.1: tạo các lượt việc định kỳ đến hạn TRƯỚC khi tính mốc nhắc (không chờ hộp hỏi bù)
+    dang = Promise.resolve().then(function () { return MW.dinhKy ? MW.dinhKy.chay() : 0; }).then(function () {
       var hn = MW.homNayISO(), gio = MW.gioHienTai();
       return Promise.all([MW.viec.tai(), MW.suKien.tai(), MW.ngayNho.tai(),
         MW.db.giaoDich('reminders', 'readonly', function (s) { return MW.db.yc(s.reminders.getAllKeys()); })])

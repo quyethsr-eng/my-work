@@ -1,7 +1,7 @@
 /* =====================================================================
    MY WORK – 12-calendar.js
    Sự kiện (6 loại, nhiều ngày, liên kết việc) và màn hình Lịch:
-   lịch tháng (tuần bắt đầu thứ Hai) + danh sách sắp tới.
+   lịch Tháng, Tuần, Ngày (tuần bắt đầu thứ Hai) + danh sách sắp tới.
    Mọi thao tác ghi là MỘT giao dịch IndexedDB. Dùng chung với 13-memorable.js.
    ===================================================================== */
 (function () {
@@ -338,7 +338,7 @@
   }
   MW.lich.chonNgay = function (iso) {
     if (!MW.laNgayISO(iso)) return;
-    tt.chon = iso; tt.y = +iso.slice(0, 4); tt.m = +iso.slice(5, 7); tt.tab = 'thang';
+    tt.chon = iso; tt.y = +iso.slice(0, 4); tt.m = +iso.slice(5, 7);
   };
 
   // Gom mọi thứ rơi vào từng ngày trong khoảng [tu, den] (yyyy-mm-dd)
@@ -389,14 +389,18 @@
     vung.appendChild(fab);
     hop.appendChild(h('p', { class: 'phu can-giua', text: 'Đang tải…' }));
 
-    function hrefThem() { return '#/su-kien/moi/' + (tt.tab === 'thang' ? tt.chon : MW.homNayISO()); }
+    function hrefThem() { return '#/su-kien/moi/' + (tt.tab === 'sap' ? MW.homNayISO() : tt.chon); }
 
     function veTab() {
       MW.xoaCon(hopTab);
       var nut = function (nhan, ma) {
-        return h('button', { type: 'button', 'aria-pressed': tt.tab === ma ? 'true' : 'false', text: nhan, onclick: function () { tt.tab = ma; ve(); } });
+        return h('button', { type: 'button', 'aria-pressed': tt.tab === ma ? 'true' : 'false', text: nhan, onclick: function () {
+          tt.tab = ma;
+          if (ma === 'thang') { tt.y = +tt.chon.slice(0, 4); tt.m = +tt.chon.slice(5, 7); }
+          ve();
+        } });
       };
-      hopTab.appendChild(h('div', { class: 'phan-doan', role: 'group', 'aria-label': 'Kiểu xem lịch' }, nut('Tháng', 'thang'), nut('Sắp tới', 'sap')));
+      hopTab.appendChild(h('div', { class: 'phan-doan', role: 'group', 'aria-label': 'Kiểu xem lịch' }, nut('Tháng', 'thang'), nut('Tuần', 'tuan'), nut('Ngày', 'ngay'), nut('Sắp tới', 'sap')));
     }
 
     function nap() {
@@ -415,7 +419,10 @@
       nutThem.setAttribute('href', href); fab.setAttribute('href', href);
       veTab();
       MW.xoaCon(hop);
-      if (tt.tab === 'thang') veThang(focusIso); else veSapToi();
+      if (tt.tab === 'thang') veThang(focusIso);
+      else if (tt.tab === 'tuan') veTuan(focusIso);
+      else if (tt.tab === 'ngay') veNgay(focusIso);
+      else veSapToi();
     }
 
     /* ---- Lịch tháng ---- */
@@ -484,6 +491,139 @@
       khung.appendChild(phai);
       hop.appendChild(khung);
       if (focusIso) { var f = hop.querySelector('[data-ngay="' + focusIso + '"]'); if (f) f.focus(); }
+    }
+
+
+    /* ---- Thanh chuyển kỳ dùng chung cho Tuần và Ngày: ‹ nhãn › [Nay] ---- */
+    function thanhKy(nhan, truoc, sau, moTaTruoc, moTaSau, chuNay) {
+      return h('div', { class: 'lich-hang' },
+        h('button', { type: 'button', class: 'nut nut-vuong', 'data-f': 'truoc', 'aria-label': moTaTruoc, text: '‹', onclick: truoc }),
+        h('h2', { class: 'lich-thang-ten', 'aria-live': 'polite', text: nhan }),
+        h('button', { type: 'button', class: 'nut nut-vuong', 'data-f': 'sau', 'aria-label': moTaSau, text: '›', onclick: sau }),
+        h('button', { type: 'button', class: 'nut', 'data-f': 'nay', text: chuNay, onclick: function () { MW.lich.chonNgay(du.hn); ve('nay'); } }));
+    }
+    function datTieuDiem(f) {
+      if (!f) return;
+      var x = hop.querySelector('[data-f="' + f + '"]') || hop.querySelector('[data-ngay="' + f + '"]');
+      if (x) x.focus();
+    }
+    function doiNgayChon(n, f) { MW.lich.chonNgay(MW.congNgay(tt.chon, n)); ve(f); }
+
+    /* ---- Lịch tuần: 7 thẻ ngày (máy tính 7 cột, iPhone xếp dọc), kèm tỷ lệ hoàn thành tuần ---- */
+    function veTuan(focus) {
+      var ky = MW.baoCao ? MW.baoCao.khoangKy('tuan', tt.chon) : null;
+      var tu = ky ? ky.tu : MW.congNgay(tt.chon, -(((new Date(+tt.chon.slice(0, 4), +tt.chon.slice(5, 7) - 1, +tt.chon.slice(8, 10)).getDay()) + 6) % 7));
+      var den = MW.congNgay(tu, 6);
+      var laTuanNay = du.hn >= tu && du.hn <= den;
+      var so = MW.baoCao ? MW.baoCao.tuanSo(tu) : '';
+      var khung = h('div', { class: 'lich-tuan' });
+      khung.appendChild(thanhKy('Tuần ' + so + ' · ' + MW.ngayHienThi(tu) + ' – ' + MW.ngayHienThi(den),
+        function () { doiNgayChon(-7, 'truoc'); }, function () { doiNgayChon(7, 'sau'); }, 'Tuần trước', 'Tuần sau', 'Tuần này'));
+      /* Tỷ lệ hoàn thành tuần (quy tắc 6): Hoàn thành ÷ (Tổng − Hủy bỏ), theo hạn gốc */
+      if (MW.baoCao) {
+        var r = MW.baoCao.tinh(du.viec, ky, du.hn, du.nhomMap), mau = r.tong - r.huy;
+        var chu = mau > 0 ? (laTuanNay ? 'Tuần này' : 'Tuần ' + so) + ': ' + r.xong + '/' + mau + ' việc xong (' + r.tiLe + '%)'
+                          : (laTuanNay ? 'Tuần này' : 'Tuần ' + so) + ': chưa có việc nào tính tỷ lệ (–)';
+        khung.appendChild(h('p', { class: 'lich-tile', role: 'status', 'data-tile': mau > 0 ? String(r.tiLe) : '' },
+          h('strong', { text: chu }),
+          mau > 0 ? h('span', { class: 'lich-tile-bar', 'aria-hidden': 'true' }, h('span', { style: 'width:' + r.tiLe + '%' })) : null));
+      }
+      var map = dungBan(du, tu, den);
+      var luoi = h('div', { class: 'tuan-luoi' });
+      for (var i = 0; i < 7; i++) {
+        (function (iso, i) {
+          var cs = map[iso] || { sk: [], viec: [], nho: [] };
+          var thuc = h('section', { class: 'the tuan-the' + (iso === du.hn ? ' la-hom-nay' : '') + (iso === tt.chon ? ' dang-chon' : ''), 'data-ngay-the': iso, 'aria-label': MW.ngayDayDu(iso) });
+          thuc.appendChild(h('div', { class: 'tuan-dau' },
+            h('button', { type: 'button', class: 'tuan-dau-nut', 'data-ngay': iso, 'aria-label': MW.ngayDayDu(iso) + (iso === du.hn ? ', hôm nay' : '') + ': xem lịch ngày',
+              onclick: function () { MW.lich.chonNgay(iso); tt.tab = 'ngay'; ve(); } },
+              h('span', { class: 'tuan-thu', text: THU_NGAN[i] }), h('span', { class: 'tuan-so', text: MW.ngayHienThi(iso).slice(0, 5) }),
+              iso === du.hn ? h('span', { class: 'tuan-nay', text: 'Hôm nay' }) : null),
+            h('a', { class: 'nut nut-vuong tuan-them', href: '#/su-kien/moi/' + iso, 'aria-label': 'Thêm sự kiện ngày ' + MW.ngayHienThi(iso), text: '+' })));
+          if (!cs.sk.length && !cs.viec.length && !cs.nho.length) {
+            thuc.appendChild(h('p', { class: 'phu nho tuan-trong', text: 'Không có gì' }));
+          } else {
+            var ul = h('ul', { class: 'ds-lich tuan-ds' });
+            cs.nho.forEach(function (md) { ul.appendChild(MW.ngayNho.dongNho(md, iso)); });
+            cs.sk.forEach(function (e) { ul.appendChild(dongSK(e, iso)); });
+            cs.viec.forEach(function (t) { ul.appendChild(MW.viec.dongViec(t, { hn: du.hn, nhomMap: du.nhomMap, khiXong: nap })); });
+            thuc.appendChild(ul);
+          }
+          luoi.appendChild(thuc);
+        })(MW.congNgay(tu, i), i);
+      }
+      khung.appendChild(luoi);
+      hop.appendChild(khung);
+      datTieuDiem(focus);
+    }
+
+    /* ---- Lịch ngày: "Cả ngày" + lưới giờ 00–24 ---- */
+    var CAO_GIO = 52;                                                    // px mỗi giờ
+    function phut(g) { return +g.slice(0, 2) * 60 + +g.slice(3, 5); }
+    // Chia làn: sự kiện chồng giờ xếp cạnh nhau. Trả về mảng {e, tu, den, lan, soLan}
+    function chiaLan(ds) {
+      var it = ds.map(function (e) {
+        var a = phut(e.gioBatDau), b = e.gioKetThuc && e.ngayKetThuc === e.ngayBatDau ? phut(e.gioKetThuc) : a + 60;
+        if (b <= a) b = a + 60;
+        return { e: e, tu: a, den: b, hien: Math.max(b, a + 30) };    // 'hien' = điểm cuối dùng để xét chồng (khối thấp nhất 30 phút)
+      }).sort(function (x, y) { return x.tu - y.tu || y.den - x.den; });
+      var nhom = [], cur = null;
+      it.forEach(function (x) {
+        if (!cur || x.tu >= cur.cuoi) { cur = { ds: [], cuoi: 0, lan: [] }; nhom.push(cur); }
+        var l = 0; while (cur.lan[l] !== undefined && cur.lan[l] > x.tu) l++;
+        cur.lan[l] = x.hien; x.lan = l; cur.ds.push(x);
+        if (x.hien > cur.cuoi) cur.cuoi = x.hien;
+      });
+      nhom.forEach(function (g) { g.ds.forEach(function (x) { x.soLan = g.lan.length; }); });
+      return it;
+    }
+    function veNgay(focus) {
+      var iso = tt.chon;
+      var cs = (dungBan(du, iso, iso)[iso]) || { sk: [], viec: [], nho: [] };
+      var khung = h('div', { class: 'lich-ngay-xem' });
+      khung.appendChild(thanhKy(MW.ngayDayDu(iso) + (iso === du.hn ? ' · Hôm nay' : ''),
+        function () { doiNgayChon(-1, 'truoc'); }, function () { doiNgayChon(1, 'sau'); }, 'Ngày trước', 'Ngày sau', 'Nay'));
+      var caNgay = cs.sk.filter(function (e) { return e.canNgay || !e.gioBatDau || e.ngayBatDau !== e.ngayKetThuc; });
+      var coGio = cs.sk.filter(function (e) { return caNgay.indexOf(e) < 0; });
+      var pc = h('section', { class: 'the ln-ca', 'aria-label': 'Cả ngày' }, h('h3', { text: 'Cả ngày' }));
+      if (!caNgay.length && !cs.viec.length && !cs.nho.length) pc.appendChild(h('p', { class: 'phu nho', text: 'Không có mục cả ngày.' }));
+      else {
+        var ul = h('ul', { class: 'ds-lich' });
+        cs.nho.forEach(function (md) { ul.appendChild(MW.ngayNho.dongNho(md, iso)); });
+        caNgay.forEach(function (e) { ul.appendChild(dongSK(e, iso)); });
+        cs.viec.forEach(function (t) { ul.appendChild(MW.viec.dongViec(t, { hn: du.hn, nhomMap: du.nhomMap, khiXong: nap })); });
+        pc.appendChild(ul);
+      }
+      khung.appendChild(pc);
+
+      var cuon = h('div', { class: 'ln-cuon', tabindex: '0', role: 'region', 'aria-label': 'Lưới giờ ngày ' + MW.ngayHienThi(iso) });
+      var luoi = h('div', { class: 'ln-luoi', style: 'height:' + (24 * CAO_GIO) + 'px' });
+      for (var g = 0; g < 24; g++) {
+        luoi.appendChild(h('div', { class: 'ln-gio', style: 'top:' + (g * CAO_GIO) + 'px' }, h('span', { text: (g < 10 ? '0' : '') + g + ':00' })));
+      }
+      var lop = h('div', { class: 'ln-lop' });
+      var sm = Infinity;
+      chiaLan(coGio).forEach(function (x) {
+        var e = x.e, cao = Math.max((x.den - x.tu) * CAO_GIO / 60, 30);
+        if (x.tu < sm) sm = x.tu;
+        var phu = [chuoiGio(e)]; if (e.diaDiem) phu.push(e.diaDiem);
+        lop.appendChild(h('a', { class: 'ln-sk', href: '#/su-kien/' + encodeURIComponent(e.id), 'data-sk': e.id,
+          'aria-label': e.ten + ', ' + chuoiGio(e) + (e.diaDiem ? ', ' + e.diaDiem : ''),
+          style: 'top:' + (x.tu * CAO_GIO / 60) + 'px;height:' + cao + 'px;left:' + (x.lan * 100 / x.soLan) + '%;width:' + (100 / x.soLan) + '%' },
+          h('strong', { text: e.ten }), h('span', { class: 'nho', text: phu.join(' · ') })));
+      });
+      if (iso === du.hn) {
+        var nay = new Date(), ph = nay.getHours() * 60 + nay.getMinutes();
+        lop.appendChild(h('div', { class: 'ln-bay-gio', 'aria-hidden': 'true', style: 'top:' + (ph * CAO_GIO / 60) + 'px' }));
+      }
+      luoi.appendChild(lop);
+      cuon.appendChild(luoi);
+      if (!coGio.length) khung.appendChild(h('p', { class: 'phu nho', text: 'Không có sự kiện theo giờ trong ngày này.' }));
+      khung.appendChild(cuon);
+      khung.appendChild(h('div', { class: 'hang-nut' }, h('a', { class: 'nut', href: '#/su-kien/moi/' + iso, text: '+ Thêm sự kiện ngày này' })));
+      hop.appendChild(khung);
+      cuon.scrollTop = Math.max(0, (sm === Infinity ? 7 * 60 : sm) * CAO_GIO / 60 - 8);
+      datTieuDiem(focus);
     }
 
     /* ---- Danh sách sắp tới ---- */

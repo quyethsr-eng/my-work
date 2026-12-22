@@ -323,6 +323,18 @@
       'Khi đang mở ứng dụng: nhắc hiện trong ứng dụng (chuông, thông báo). Đây là kiểu duy nhất của phiên bản này.',
       'Ứng dụng chạy nền: iPhone thường tạm dừng ứng dụng nền nên không hứa nhắc đúng giờ. Mở lại ứng dụng sẽ có tóm tắt các nhắc đã đến.',
       'Ứng dụng đã đóng: không nhắc được (cần máy chủ đẩy thông báo, MY WORK không dùng).'])));
+    goc.appendChild(muc('Báo cáo', dsu([
+      'Vào: Thêm → Báo cáo. Chọn kỳ Ngày, Tuần, Tháng hoặc Năm; bấm ‹ › để đổi kỳ, Nay để về kỳ hiện tại. Xem báo cáo không ghi gì vào dữ liệu.',
+      'Việc thuộc kỳ theo hạn gốc (hạn lúc đặt đầu tiên), nên dời hạn không làm việc trễ biến mất khỏi kỳ cũ. Việc không có hạn thì theo ngày tạo.',
+      'Tỷ lệ hoàn thành = Hoàn thành ÷ (Tổng − Hủy bỏ). Trễ hạn gồm việc xong sau hạn gốc và việc chưa xong mà hạn gốc đã qua; Hủy bỏ và Tạm hoãn không tính trễ.',
+      'Bốn biểu đồ: theo trạng thái, theo nhóm, theo mức ưu tiên, đúng hạn / trễ hạn. Mỗi biểu đồ có bảng số bên dưới.'])));
+    goc.appendChild(muc('Việc định kỳ (lặp lại)', dsu([
+      'Tạo việc lặp: Công việc → Thêm việc → nhập Hạn → mục Chi tiết → Lặp lại. Việc vừa tạo là lượt đầu tiên.',
+      'Việc mới của mỗi lượt chỉ được tạo khi đến ngày của lượt, vào lúc bạn mở ứng dụng (hoặc đang mở khi qua nửa đêm). Ứng dụng không tạo việc khi đã đóng.',
+      'Nếu lâu ngày không mở, ứng dụng hỏi: Tạo bù (tối đa 31 lượt gần nhất), Bỏ qua hoặc Để sau.',
+      'Tạm dừng rồi Tiếp tục: các lượt trong thời gian dừng bị bỏ qua. Kết thúc: ngừng tạo việc mới. Xóa quy tắc: không xóa các việc đã tạo.',
+      'Sửa quy tắc chỉ ảnh hưởng các lượt tạo sau. Nếu dùng MY WORK trên hai máy và nhập tệp sao lưu ở chế độ Gộp, lượt trùng (cùng quy tắc, cùng ngày) được bỏ qua; nên chọn một máy chính để chạy việc định kỳ.',
+      'Vào: Thêm → Việc định kỳ.'])));
     goc.appendChild(muc('Mẹo: đặt lời nhắc lặp trong ứng dụng Lời nhắc của iPhone', dsu([
       'Mở ứng dụng Lời nhắc có sẵn của iPhone, tạo lời nhắc "Mở MY WORK xem việc hôm nay".', 'Đặt giờ 11:00, chọn Lặp lại: Hằng ngày.', 'Tạo thêm một lời nhắc nữa lúc 16:00.'], 'ol')));
     vung.appendChild(goc);

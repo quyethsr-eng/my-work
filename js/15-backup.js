@@ -174,6 +174,7 @@
   /* chinhSach: 'moiHon' | 'may' | 'tep'  (chỉ dùng khi gộp, cho bản ghi cùng id nhưng khác nội dung) */
   function lapKeHoach(tepDu, may, che, chinhSach) {
     var kq = { che: che, kho: {}, ghi: {}, doiMa: 0, boDem: null, mat: 0, vao: 0 };
+    var boId = {};     // id việc bị bỏ qua vì trùng lượt định kỳ (bỏ cả lịch sử của chúng)
     CFG.KHO.forEach(function (n) {
       var kh = khoaCua(n);
       var fileDs = tepDu[n].filter(function (r) { return !(n === 'settings' && (MW.caiDat.KHOA_THIET_BI.indexOf(r.key) >= 0 || BO_QUA_CAI_DAT_NHAP.indexOf(r.key) >= 0)); });
@@ -181,10 +182,15 @@
       var mayMap = {}, fileMap = {};
       mayDs.forEach(function (r) { mayMap[r[kh]] = r; });
       fileDs.forEach(function (r) { fileMap[r[kh]] = r; });
-      var t = { moi: 0, giong: 0, xung: [], chiMay: 0, tep: fileDs.length, may: mayDs.length };
+      var t = { moi: 0, giong: 0, xung: [], chiMay: 0, tep: fileDs.length, may: mayDs.length, boQuaLuot: 0 };
       var ghi = [];
+      // v1.1: lượt việc định kỳ (cùng quy tắc, cùng ngày lượt) đã có trong máy với mã nội bộ khác thì bỏ qua bản trùng
+      var luotMay = {};
+      if (n === 'tasks') mayDs.forEach(function (x) { if (x.ruleId && x.luotDinhKy) luotMay[x.ruleId + '|' + x.luotDinhKy] = 1; });
       fileDs.forEach(function (f) {
         var m = mayMap[f[kh]];
+        if (!m && n === 'tasks' && che !== 'thay' && f.ruleId && f.luotDinhKy && luotMay[f.ruleId + '|' + f.luotDinhKy]) { t.boQuaLuot++; boId[f.id] = 1; return; }
+        if (n === 'taskHistory' && che !== 'thay' && boId[f.taskId]) return;
         if (!m) { t.moi++; ghi.push(f); return; }
         if (on(f) === on(m)) { t.giong++; return; }
         if (n === 'settings') {            // cài đặt: giữ giá trị trong máy (trừ bộ đếm mã, xử lý riêng)
@@ -199,6 +205,13 @@
         if (n === 'notifications') {         // đã đọc ở một bên thì coi là đã đọc
           if (f.daDoc === 1 && m.daDoc !== 1) { var g = Object.assign({}, m, { daDoc: 1 }); ghi.push(g); }
           t.xung.push({ ten: tenBanGhi(m), ghiTep: false });
+          return;
+        }
+        if (n === 'recurringRules') {      // con trỏ lượt: lấy ngày xa hơn để không tạo lại lượt đã tạo ở máy kia
+          var xa = (f.lanTaoCuoi || '') > (m.lanTaoCuoi || '') ? f.lanTaoCuoi : m.lanTaoCuoi;
+          if ((lay.lanTaoCuoi || '') !== (xa || '')) lay = Object.assign({}, lay, { lanTaoCuoi: xa });
+          t.xung.push({ ten: tenBanGhi(m), ghiTep: lay !== m && on(lay) !== on(m) });
+          if (on(lay) !== on(m)) ghi.push(lay);
           return;
         }
         t.xung.push({ ten: tenBanGhi(m), ghiTep: lay === f });
@@ -387,6 +400,7 @@
           bang.appendChild(tb);
           khungKq.appendChild(h('div', { class: 'sl-cuon' }, bang));
           khungKq.appendChild(h('p', { class: 'phu nho', text: 'Mới = có trong tệp, chưa có trong máy · Giống = giống hệt, bỏ qua · Khác = cùng mã nhưng nội dung khác · Chỉ ở máy = không có trong tệp (được giữ). Gộp: giữ mọi thứ đang có, thêm bản ghi mới từ tệp. Bản ghi giống hệt thì bỏ qua. Cài đặt trong máy được giữ nguyên.' }));
+          if (kh.kho.tasks && kh.kho.tasks.boQuaLuot) khungKq.appendChild(h('p', { class: 'canh-bao', id: 'sl-bo-qua-luot', text: 'Bỏ qua ' + kh.kho.tasks.boQuaLuot + ' việc định kỳ trong tệp vì máy này đã có lượt cùng quy tắc, cùng ngày.' }));
           if (kh.doiMa) khungKq.appendChild(h('p', { class: 'canh-bao', text: kh.doiMa + ' việc trong tệp trùng mã CV với việc khác trong máy nên sẽ được cấp mã CV mới.' }));
           var dsXung = [];
           CFG.KHO.forEach(function (n) { if (n !== 'settings' && n !== 'notifications') kh.kho[n].xung.forEach(function (x) { dsXung.push(TEN_KHO[n] + ': ' + x.ten + (x.ghiTep ? ' (lấy bản trong tệp)' : ' (giữ bản trong máy)')); }); });
