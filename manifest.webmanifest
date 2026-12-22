@@ -1,0 +1,17 @@
+{
+  "id": "/my-work/",
+  "name": "MY WORK",
+  "short_name": "MY WORK",
+  "description": "Quản lý công việc, lịch và ngày đáng nhớ cá nhân. Dữ liệu chỉ nằm trên thiết bị.",
+  "lang": "vi",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1d4ed8",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

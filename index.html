@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="vi" data-chu-de="sang">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MY WORK</title>
+<meta name="description" content="MY WORK – quản lý công việc, lịch và ngày đáng nhớ cá nhân. Dữ liệu chỉ nằm trên thiết bị.">
+<meta name="theme-color" content="#ffffff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MY WORK">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="css/app.css">
+<script>
+/* Đặt chủ đề sớm để không bị nháy màn hình. Chỉ đọc khóa mywork_theme của MY WORK. */
+(function () {
+  try {
+    var t = localStorage.getItem('mywork_theme');
+    if (t !== 'sang' && t !== 'toi') t = (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'toi' : 'sang';
+    document.documentElement.setAttribute('data-chu-de', t);
+    var m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.setAttribute('content', t === 'toi' ? '#0f172a' : '#ffffff');
+  } catch (e) { /* dùng giao diện sáng */ }
+})();
+</script>
+</head>
+<body>
+<div id="app">
+  <header class="thanh-tren">
+    <a class="ten-app" href="#/" aria-label="MY WORK, về trang đầu">MY WORK</a>
+    <span class="phien-ban" id="phienBan"></span>
+    <div class="thanh-tren-nut" id="hanhDongTren">
+      <button type="button" class="nut nut-chinh nut-nho" id="nutCapNhat" hidden>⟳ Cập nhật</button>
+    </div>
+  </header>
+  <div id="dai" class="dai"></div>
+  <nav id="dieuHuong" class="dieu-huong" aria-label="Điều hướng chính"></nav>
+  <main id="noiDung" class="noi-dung" tabindex="-1">
+    <p class="phu can-giua" id="dangTai">Đang mở MY WORK…</p>
+  </main>
+</div>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<div id="lop"></div>
+<noscript><p style="padding:16px;font:16px sans-serif">MY WORK cần bật JavaScript để chạy.</p></noscript>
+<script src="js/01-core.js"></script>
+<script src="js/02-db.js"></script>
+<script src="js/03-ui.js"></script>
+<script src="js/10-tasks.js"></script>
+<script src="js/11-overview.js"></script>
+<script src="js/12-calendar.js"></script>
+<script src="js/13-memorable.js"></script>
+<script src="js/14-reminders.js"></script>
+<script src="js/15-backup.js"></script>
+<script src="js/16-settings.js"></script>
+<script src="js/99-app.js"></script>
+</body>
+</html>

@@ -1,0 +1,333 @@
+/* =====================================================================
+   MY WORK – 16-settings.js
+   Cài đặt (tên, giao diện, nhóm việc, giờ nhắc, bật/tắt nhắc, dữ liệu, phiên bản)
+   và trang Hướng dẫn. Cài đặt tự lưu khi thay đổi.
+   ===================================================================== */
+(function () {
+  'use strict';
+  var MW = window.MW, h = MW.h, ui = MW.ui, yc = function (r) { return MW.db.yc(r); };
+
+  var MAU = [
+    { ma: '#1d4ed8', ten: 'Xanh dương' }, { ma: '#15803d', ten: 'Xanh lá' }, { ma: '#b45309', ten: 'Cam' },
+    { ma: '#b91c1c', ten: 'Đỏ' }, { ma: '#7e22ce', ten: 'Tím' }, { ma: '#0e7490', ten: 'Lục lam' },
+    { ma: '#be185d', ten: 'Hồng' }, { ma: '#475569', ten: 'Xám' }
+  ];
+  function tenMau(ma) { for (var i = 0; i < MAU.length; i++) if (MAU[i].ma === ma) return MAU[i].ten; return ''; }
+
+  function luu(khoa, giaTri, thongBao) {
+    return MW.caiDat.set(khoa, giaTri).then(function () {
+      ui.toast(thongBao || 'Đã lưu');
+      MW.bus.emit('caiDatDoi', khoa);
+    }).catch(function (e) { ui.toast(MW.loiChu(e, 'Lưu cài đặt'), { loai: 'loi' }); });
+  }
+  function the(tieu, mota) {
+    return h('section', { class: 'the' }, h('h2', { text: tieu }), mota ? h('p', { class: 'phu nho', text: mota }) : null);
+  }
+  function oBat(nhan, daBat, khiDoi) {
+    var cb = h('input', { type: 'checkbox', checked: daBat, onchange: function () { khiDoi(cb.checked); } });
+    return h('label', { class: 'dong-bat' }, cb, h('span', { text: nhan }));
+  }
+  function oSo(id, gt, min, max, khiDoi) {
+    var o = h('input', { type: 'number', id: id, inputmode: 'numeric', min: String(min), max: String(max), step: '1', value: String(gt), class: 'o-nhap o-so' });
+    o.addEventListener('change', function () {
+      var v = o.value.trim();
+      if (!/^\d+$/.test(v) || +v < min || +v > max) { ui.datLoi(o, 'Nhập số nguyên từ ' + min + ' đến ' + max + '.'); return; }
+      ui.datLoi(o, ''); khiDoi(+v);
+    });
+    return o;
+  }
+  function selMau(chon) {
+    var s = h('select', { class: 'o-nhap', 'aria-label': 'Màu nhóm' });
+    MAU.forEach(function (m) { s.appendChild(h('option', { value: m.ma, selected: m.ma === chon, text: m.ten })); });
+    return s;
+  }
+
+  /* ---------- Nhóm việc ---------- */
+  function kiemTenNhom(ten, ds, boQuaId) {
+    ten = (ten || '').trim();
+    if (!ten) return 'Hãy nhập tên nhóm.';
+    if (ten.length > 60) return 'Tên nhóm tối đa 60 ký tự.';
+    var k = MW.chuanHoaTim(ten);
+    for (var i = 0; i < ds.length; i++) if (ds[i].id !== boQuaId && MW.chuanHoaTim(ds[i].ten) === k) return 'Đã có nhóm tên này.';
+    return '';
+  }
+  function layNhom() {
+    return Promise.all([MW.db.layTatCa('taskGroups'), MW.db.layTatCa('tasks')]).then(function (kq) {
+      var ds = kq[0].sort(function (a, b) { return (a.thuTu || 0) - (b.thuTu || 0) || String(a.ten).localeCompare(String(b.ten), 'vi'); });
+      var dem = {}, demRac = {};
+      kq[1].forEach(function (t) {
+        if (!t.nhomId) return;
+        dem[t.nhomId] = (dem[t.nhomId] || 0) + 1;
+        if (t.daXoa === 1) demRac[t.nhomId] = (demRac[t.nhomId] || 0) + 1;
+      });
+      return { ds: ds, dem: dem, demRac: demRac };
+    });
+  }
+
+  function veNhom(hop) {
+    MW.xoaCon(hop);
+    hop.appendChild(h('p', { class: 'phu', text: 'Đang tải…' }));
+    return layNhom().then(function (d) {
+      MW.xoaCon(hop);
+      if (!d.ds.length) hop.appendChild(h('p', { class: 'phu', text: 'Chưa có nhóm nào. Việc không thuộc nhóm nào hiện là "Chưa phân nhóm". Hãy thêm nhóm ở ô bên dưới.' }));
+      var ul = h('ul', { class: 'ds-nhom' });
+      d.ds.forEach(function (g, i) {
+        var sl = d.dem[g.id] || 0;
+        ul.appendChild(h('li', { class: 'dong-nhom' },
+          h('span', { class: 'cham-mau', style: 'background:' + (g.mau || '#475569'), 'aria-hidden': 'true' }),
+          h('span', { class: 'ten-nhom' }, h('strong', { text: g.ten }), h('span', { class: 'phu nho', text: (tenMau(g.mau) ? tenMau(g.mau) + ' · ' : '') + sl + ' việc' })),
+          h('button', { type: 'button', class: 'nut nut-vuong', 'aria-label': 'Chuyển nhóm ' + g.ten + ' lên', disabled: i === 0, onclick: function () { doiCho(d.ds, i, -1, hop); } }, '↑'),
+          h('button', { type: 'button', class: 'nut nut-vuong', 'aria-label': 'Chuyển nhóm ' + g.ten + ' xuống', disabled: i === d.ds.length - 1, onclick: function () { doiCho(d.ds, i, 1, hop); } }, '↓'),
+          h('button', { type: 'button', class: 'nut', onclick: function () { suaNhom(g, d, hop); }, text: 'Sửa' }),
+          h('button', { type: 'button', class: 'nut nut-nguy-vien', onclick: function () { xoaNhom(g, d, hop); }, text: 'Xóa' })));
+      });
+      hop.appendChild(ul);
+
+      var ten = h('input', { type: 'text', class: 'o-nhap', maxlength: '60', autocomplete: 'off', placeholder: 'Ví dụ: Đoàn – Hội' });
+      var mau = selMau(MAU[d.ds.length % MAU.length].ma);
+      var them = function () {
+        var loi = kiemTenNhom(ten.value, d.ds, null);
+        ui.datLoi(ten, loi);
+        if (loi) { ten.focus(); return; }
+        var thuTu = d.ds.reduce(function (m, g) { return Math.max(m, g.thuTu || 0); }, 0) + 1;
+        var bg = { id: MW.taoId(), ten: ten.value.trim(), mau: mau.value, thuTu: thuTu, ngayTao: Date.now(), ngayCapNhat: Date.now() };
+        MW.db.them('taskGroups', bg).then(function () { ui.toast('Đã thêm nhóm "' + bg.ten + '"'); return veNhom(hop); })
+          .catch(function (e) { ui.toast(MW.loiChu(e, 'Thêm nhóm'), { loai: 'loi' }); });
+      };
+      ten.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); them(); } });
+      hop.appendChild(h('div', { class: 'hang-them' },
+        ui.truong('Tên nhóm mới', ten), ui.truong('Màu', mau),
+        h('button', { type: 'button', class: 'nut nut-chinh', onclick: them, text: 'Thêm nhóm' })));
+    }).catch(function (e) {
+      MW.xoaCon(hop);
+      hop.appendChild(h('p', { class: 'loi-dong', role: 'alert', text: MW.loiChu(e, 'Đọc danh sách nhóm') }));
+    });
+  }
+
+  function doiCho(ds, i, huong, hop) {
+    var j = i + huong;
+    if (j < 0 || j >= ds.length) return;
+    var mang = ds.slice();
+    var t = mang[i]; mang[i] = mang[j]; mang[j] = t;
+    MW.db.giaoDich('taskGroups', 'readwrite', function (s) {
+      return Promise.all(mang.map(function (g, k) { g.thuTu = k + 1; g.ngayCapNhat = Date.now(); return yc(s.taskGroups.put(g)); }));
+    }).then(function () { return veNhom(hop); })
+      .catch(function (e) { ui.toast(MW.loiChu(e, 'Đổi thứ tự nhóm'), { loai: 'loi' }); });
+  }
+
+  function suaNhom(g, d, hop) {
+    var ten = h('input', { type: 'text', class: 'o-nhap', maxlength: '60', value: g.ten, autocomplete: 'off' });
+    var mau = selMau(g.mau);
+    var nd = h('div', null, ui.truong('Tên nhóm', ten, { batBuoc: true }), ui.truong('Màu', mau));
+    ten.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); var b = document.querySelector('.hop .nut-chinh'); if (b) b.click(); } });
+    ui.hop({ tieuDe: 'Sửa nhóm', noiDung: nd, macDinh: 'luu',
+      nut: [{ ma: 'huy', ten: 'Hủy' }, { ma: 'luu', ten: 'Lưu', loai: 'chinh' }],
+      kiem: function (ma) {
+        if (ma !== 'luu') return true;
+        var loi = kiemTenNhom(ten.value, d.ds, g.id);
+        ui.datLoi(ten, loi);
+        return !loi;
+      } }).then(function (ma) {
+      if (ma !== 'luu') return;
+      var bg = Object.assign({}, g, { ten: ten.value.trim(), mau: mau.value, ngayCapNhat: Date.now() });
+      return MW.db.ghi('taskGroups', bg).then(function () { ui.toast('Đã lưu nhóm'); return veNhom(hop); });
+    }).catch(function (e) { ui.toast(MW.loiChu(e, 'Sửa nhóm'), { loai: 'loi' }); });
+  }
+
+  function xoaNhom(g, d, hop) {
+    var sl = d.dem[g.id] || 0;
+    var loiBao = function (e) { ui.toast(MW.loiChu(e, 'Xóa nhóm'), { loai: 'loi' }); };
+    if (!sl) {
+      ui.hoi({ tieuDe: 'Xóa nhóm "' + g.ten + '"?', noiDung: 'Nhóm này chưa có việc nào.', nutXacNhan: 'Xóa nhóm', nguyHiem: true }).then(function (co) {
+        if (!co) return;
+        return MW.db.xoa('taskGroups', g.id).then(function () { ui.toast('Đã xóa nhóm'); return veNhom(hop); });
+      }).catch(loiBao);
+      return;
+    }
+    var sel = h('select', { class: 'o-nhap', id: 'nhom-nhan' });
+    sel.appendChild(h('option', { value: '', text: 'Chưa phân nhóm' }));
+    d.ds.forEach(function (x) { if (x.id !== g.id) sel.appendChild(h('option', { value: x.id, text: x.ten })); });
+    var rac = d.demRac[g.id] || 0;
+    var nd = h('div', null,
+      h('p', { text: 'Nhóm "' + g.ten + '" đang có ' + sl + ' việc' + (rac ? ' (trong đó ' + rac + ' việc đang ở thùng rác)' : '') + '. Hãy chọn nơi nhận các việc này; không việc nào bị xóa.' }),
+      ui.truong('Chuyển các việc sang', sel));
+    ui.hop({ tieuDe: 'Xóa nhóm "' + g.ten + '"', noiDung: nd, macDinh: 'huy',
+      nut: [{ ma: 'huy', ten: 'Hủy' }, { ma: 'xoa', ten: 'Chuyển việc và xóa nhóm', loai: 'nguy' }] }).then(function (ma) {
+      if (ma !== 'xoa') return;
+      var dich = sel.value || null;
+      var tenDich = dich ? (d.ds.filter(function (x) { return x.id === dich; })[0] || {}).ten : 'Chưa phân nhóm';
+      // Một giao dịch: đổi nhóm các việc + ghi lịch sử + xóa nhóm. Lỗi thì không đổi gì.
+      return MW.db.giaoDich(['taskGroups', 'tasks', 'taskHistory'], 'readwrite', function (s) {
+        return yc(s.tasks.index('nhomId').getAll(g.id)).then(function (dsViec) {
+          var luc = Date.now();
+          return Promise.all(dsViec.map(function (t) {
+            t.nhomId = dich; t.ngayCapNhat = luc;
+            return yc(s.tasks.put(t)).then(function () {
+              return yc(s.taskHistory.add({ id: MW.taoId(), taskId: t.id, luc: luc, loai: 'sua', truong: 'nhomId',
+                cu: g.ten, moi: tenDich, ghiChu: 'Xóa nhóm "' + g.ten + '"' }));
+            });
+          }));
+        }).then(function () { return yc(s.taskGroups.delete(g.id)); });
+      }).then(function () { ui.toast('Đã chuyển ' + sl + ' việc sang "' + tenDich + '" và xóa nhóm'); return veNhom(hop); });
+    }).catch(loiBao);
+  }
+
+  /* ---------- Xóa dữ liệu ---------- */
+  var TEN_KHO = { tasks: 'Công việc', taskGroups: 'Nhóm việc', taskHistory: 'Dòng lịch sử', events: 'Sự kiện',
+    memorableDays: 'Ngày đáng nhớ', notifications: 'Thông báo', reminders: 'Mốc nhắc đã phát', recurringRules: 'Quy tắc lặp', attachments: 'Tệp đính kèm' };
+  var KHO_HIEN = ['tasks', 'taskGroups', 'taskHistory', 'events', 'memorableDays', 'notifications', 'reminders'];
+
+  function xacNhanXoaTatCa(tk) {
+    var tong = 0; Object.keys(tk).forEach(function (k) { if (k !== 'settings') tong += tk[k]; });
+    var o = h('input', { type: 'text', class: 'o-nhap', autocomplete: 'off', 'aria-label': 'Gõ XOA để xác nhận', placeholder: 'Gõ XOA' });
+    var ds = h('ul', { class: 'ds-dem' });
+    KHO_HIEN.forEach(function (k) { if (tk[k]) ds.appendChild(h('li', { text: TEN_KHO[k] + ': ' + MW.soHienThi(tk[k]) })); });
+    var nd = h('div', null,
+      h('p', { text: 'Sẽ xóa vĩnh viễn toàn bộ dữ liệu MY WORK trên thiết bị này (' + MW.soHienThi(tong) + ' bản ghi) và cài đặt. Không thể hoàn tác.' }),
+      tong ? ds : null,
+      h('p', { class: 'phu nho', text: 'Dữ liệu của phần mềm khác trên cùng tên miền (ví dụ MY MONEY) không bị đụng tới.' }),
+      MW.ui.coManHinh('sao-luu') ? null : h('p', { class: 'canh-bao', text: 'Chú ý: bản này chưa có chức năng xuất sao lưu, nên dữ liệu bị xóa sẽ không lấy lại được.' }),
+      ui.truong('Gõ XOA để xác nhận', o));
+    return ui.hop({ tieuDe: 'Xóa toàn bộ dữ liệu MY WORK?', noiDung: nd, macDinh: 'huy',
+      nut: [{ ma: 'huy', ten: 'Hủy' }, { ma: 'xoa', ten: 'Xóa toàn bộ', loai: 'nguy' }],
+      khiMo: function (nut) {
+        nut.xoa.disabled = true;
+        o.addEventListener('input', function () { nut.xoa.disabled = MW.chuanHoaTim(o.value) !== 'xoa'; });
+      } }).then(function (ma) { return ma === 'xoa'; });
+  }
+
+  /* ---------- Màn hình Cài đặt ---------- */
+  function veCaiDat(vung) {
+    vung.appendChild(ui.tieuDe('Cài đặt', { quayLai: 'them' }));
+    var goc = h('div', { class: 'luoi-the' });
+    vung.appendChild(goc);
+    return MW.caiDat.tai().then(function () {
+      /* Chung */
+      var tCh = the('Chung');
+      var ten = h('input', { type: 'text', class: 'o-nhap', id: 'cd-ten', maxlength: '60', autocomplete: 'off', value: MW.caiDat.get('tenHienThi') });
+      ten.addEventListener('change', function () {
+        var v = ten.value.trim();
+        if (v.length > 60) { ui.datLoi(ten, 'Tên tối đa 60 ký tự.'); return; }
+        ui.datLoi(ten, ''); ten.value = v; luu('tenHienThi', v);
+      });
+      tCh.appendChild(ui.truong('Tên hiển thị', ten, { ghiChu: 'Chỉ dùng để chào ở màn hình Tổng quan; không gửi đi đâu.' }));
+      var cdNow = MW.caiDat.get('chuDe') || ui.chuDe.hienTai();
+      var rd = function (gt, nhan) {
+        var r = h('input', { type: 'radio', name: 'chude', value: gt, checked: cdNow === gt, onchange: function () {
+          if (!r.checked) return; ui.chuDe.dat(gt); luu('chuDe', gt, 'Đã đổi giao diện'); } });
+        return h('label', { class: 'dong-bat' }, r, h('span', { text: nhan }));
+      };
+      tCh.appendChild(h('fieldset', { class: 'nhom-chon' }, h('legend', { text: 'Giao diện' }), rd('sang', '☀ Sáng'), rd('toi', '🌙 Tối')));
+      goc.appendChild(tCh);
+
+      /* Nhóm việc */
+      var tNh = the('Nhóm việc', 'Nhóm là tùy chọn; việc không thuộc nhóm nào hiện là "Chưa phân nhóm".');
+      var hopNhom = h('div'); tNh.appendChild(hopNhom); goc.appendChild(tNh);
+      veNhom(hopNhom);
+
+      /* Nhắc */
+      var tN = the('Nhắc việc', 'Nhắc chỉ hiện trong ứng dụng khi đang mở (chuông và thông báo). Xem mục Hướng dẫn để biết giới hạn.');
+      var g = MW.caiDat.get('gioNhac');
+      var g1 = h('input', { type: 'time', class: 'o-nhap', id: 'cd-gio1', value: g[0] });
+      var g2 = h('input', { type: 'time', class: 'o-nhap', id: 'cd-gio2', value: g[1] });
+      var luuGio = function () {
+        if (!MW.laGio(g1.value)) { ui.datLoi(g1, 'Hãy nhập giờ hợp lệ.'); return; }
+        if (!MW.laGio(g2.value)) { ui.datLoi(g2, 'Hãy nhập giờ hợp lệ.'); return; }
+        ui.datLoi(g1, ''); ui.datLoi(g2, '');
+        if (g1.value >= g2.value) { ui.datLoi(g2, 'Giờ nhắc thứ hai phải muộn hơn giờ thứ nhất.'); return; }
+        luu('gioNhac', [g1.value, g2.value]);
+      };
+      g1.addEventListener('change', luuGio); g2.addEventListener('change', luuGio);
+      tN.appendChild(h('div', { class: 'hang-hai' }, ui.truong('Giờ nhắc thứ nhất', g1), ui.truong('Giờ nhắc thứ hai', g2)));
+      var nb = MW.caiDat.get('nhacBat');
+      var loaiNhac = [['viecDenHan', 'Việc đến hạn'], ['suKien', 'Sự kiện'], ['ngayDangNho', 'Ngày đáng nhớ'], ['saoLuu', 'Nhắc sao lưu']];
+      var fs = h('fieldset', { class: 'nhom-chon' }, h('legend', { text: 'Loại nhắc được bật' }));
+      loaiNhac.forEach(function (l) {
+        fs.appendChild(oBat(l[1], nb[l[0]] !== false, function (b) {
+          var cur = MW.caiDat.get('nhacBat'); cur[l[0]] = b; luu('nhacBat', cur);
+        }));
+      });
+      tN.appendChild(fs);
+      tN.appendChild(ui.truong('Việc "sắp đến hạn" tính trong (ngày)', oSo('cd-nguong', MW.caiDat.get('nguongSapDenHan'), 1, 30, function (v) { luu('nguongSapDenHan', v); })));
+      tN.appendChild(ui.truong('Nhắc sao lưu sau (ngày chưa sao lưu)', oSo('cd-saoluu', MW.caiDat.get('nhacSaoLuuSauNgay'), 1, 90, function (v) { luu('nhacSaoLuuSauNgay', v); })));
+      goc.appendChild(tN);
+
+      /* Dữ liệu */
+      var tD = the('Dữ liệu trên thiết bị này', 'Dữ liệu chỉ nằm trên thiết bị đang dùng; không có máy chủ hay đồng bộ. Chuyển sang máy khác bằng tệp sao lưu.');
+      var hopTk = h('div', { class: 'phu', text: 'Đang đếm…' });
+      tD.appendChild(hopTk);
+      var hopBn = h('p', { class: 'phu nho' });
+      tD.appendChild(hopBn);
+      var nutXoa = h('button', { type: 'button', class: 'nut nut-nguy-vien', text: 'Xóa toàn bộ dữ liệu MY WORK…', onclick: function () {
+        MW.db.thongKe().then(xacNhanXoaTatCa).then(function (co) {
+          if (!co) return;
+          ui.toast('Đang xóa…');
+          return MW.db.xoaDuLieuMyWork().then(function () { location.hash = ''; location.reload(); });
+        }).catch(function (e) { ui.toast(MW.loiChu(e, 'Xóa dữ liệu'), { loai: 'loi' }); });
+      } });
+      if (ui.coManHinh('sao-luu')) tD.appendChild(h('p', null, h('a', { class: 'nut', href: '#/sao-luu', text: 'Sao lưu – phục hồi' })));
+      tD.appendChild(nutXoa);
+      goc.appendChild(tD);
+      MW.db.thongKe().then(function (tk) {
+        MW.xoaCon(hopTk);
+        var ul = h('ul', { class: 'ds-dem' });
+        KHO_HIEN.forEach(function (k) { ul.appendChild(h('li', null, h('span', { text: TEN_KHO[k] }), h('strong', { text: MW.soHienThi(tk[k]) }))); });
+        hopTk.appendChild(ul);
+      }).catch(function (e) { hopTk.textContent = MW.loiChu(e, 'Đếm bản ghi'); });
+      var bn = [];
+      var p1 = (navigator.storage && navigator.storage.persisted) ? navigator.storage.persisted().then(function (p) {
+        bn.push(p ? 'Trình duyệt đã đồng ý giữ dữ liệu lâu dài (vẫn nên sao lưu định kỳ).' : 'Trình duyệt chưa bảo đảm giữ dữ liệu lâu dài; hãy sao lưu định kỳ.');
+      }) : Promise.resolve();
+      var p2 = (navigator.storage && navigator.storage.estimate) ? navigator.storage.estimate().then(function (e) {
+        if (e && e.usage != null) bn.push('Đang dùng khoảng ' + (e.usage / 1048576).toFixed(1).replace('.', ',') + ' MB (chung cho cả tên miền).');
+      }) : Promise.resolve();
+      Promise.all([p1, p2]).catch(function () { /* bỏ qua */ }).then(function () { hopBn.textContent = bn.join(' '); });
+
+      /* Ứng dụng */
+      var tU = the('Ứng dụng');
+      var tt = MW.pwa ? MW.pwa.trangThai() : 'chua-ho-tro';
+      tU.appendChild(h('p', { text: MW.CFG.TEN + ' phiên bản ' + MW.CFG.PHIEN_BAN_HIEN_THI + ' (' + MW.CFG.PHIEN_BAN + ') · dữ liệu phiên bản ' + MW.CFG.PHIEN_BAN_DU_LIEU }));
+      tU.appendChild(h('p', { class: 'phu nho', text: tt === 'san-sang' ? 'Chạy được khi không có mạng: đã sẵn sàng.'
+        : tt === 'dang-cai' ? 'Đang chuẩn bị chế độ không cần mạng…'
+        : 'Chế độ không cần mạng chỉ hoạt động khi mở qua địa chỉ https của ứng dụng (hoặc localhost).' }));
+      if (tt !== 'chua-ho-tro') {
+        tU.appendChild(h('button', { type: 'button', class: 'nut', text: 'Kiểm tra bản mới', onclick: function () {
+          ui.toast('Đang kiểm tra…');
+          MW.pwa.kiemTra().then(function (co) { ui.toast(co ? 'Có bản mới, bấm "Cập nhật".' : 'Bạn đang dùng bản mới nhất.'); });
+        } }));
+      }
+      if (MW.pwa && MW.pwa.coBanMoi()) tU.appendChild(h('button', { type: 'button', class: 'nut nut-chinh', text: 'Cập nhật lên bản mới', onclick: function () { MW.pwa.capNhat(); } }));
+      goc.appendChild(tU);
+    });
+  }
+
+  /* ---------- Hướng dẫn ---------- */
+  function muc(tieu, nd) { return h('section', { class: 'the' }, h('h2', { text: tieu }), nd); }
+  function dsu(arr, kieu) { return h(kieu || 'ul', { class: 'ds-hd' }, arr.map(function (t) { return h('li', { text: t }); })); }
+
+  function veHuongDan(vung) {
+    vung.appendChild(ui.tieuDe('Hướng dẫn', { quayLai: 'them' }));
+    var goc = h('div', { class: 'luoi-the' });
+    goc.appendChild(muc('Cài lên màn hình chính (nên làm trước khi nhập dữ liệu)', h('div', null,
+      h('p', { class: 'dam', text: 'iPhone, iPad (Safari):' }),
+      dsu(['Mở địa chỉ của MY WORK bằng Safari.', 'Bấm nút Chia sẻ (hình vuông có mũi tên lên).', 'Chọn "Thêm vào Màn hình chính", rồi bấm Thêm.', 'Từ nay chỉ mở MY WORK bằng biểu tượng vừa tạo.'], 'ol'),
+      h('p', { class: 'canh-bao', text: 'Bản mở trong Safari và bản mở từ biểu tượng trên màn hình chính là hai kho dữ liệu riêng, không thấy dữ liệu của nhau.' }),
+      h('p', { class: 'dam', text: 'Windows (Chrome, Edge):' }),
+      dsu(['Mở địa chỉ của MY WORK.', 'Bấm biểu tượng cài đặt ở cuối thanh địa chỉ, hoặc tìm mục "Cài đặt … làm ứng dụng" trong menu của trình duyệt.'], 'ol'))));
+    goc.appendChild(muc('Dữ liệu nằm ở đâu', dsu([
+      'Dữ liệu chỉ lưu trên thiết bị đang dùng, không gửi lên máy chủ nào. iPhone và Windows là hai bộ dữ liệu riêng.',
+      'Chuyển dữ liệu sang máy khác bằng tệp sao lưu JSON' + (ui.coManHinh('sao-luu') ? ' (mục Sao lưu – phục hồi).' : ' (chức năng này sẽ có ở bước sau của phiên bản 1.0).'),
+      'Gỡ ứng dụng hoặc xóa dữ liệu duyệt web của trang sẽ làm mất dữ liệu. Khi mở trong Safari thường, trình duyệt có thể tự dọn dữ liệu của trang không dùng trong thời gian dài. Không có bảo đảm tuyệt đối, hãy sao lưu định kỳ.',
+      'MY WORK dùng chung tên miền với phần mềm khác của bạn (ví dụ MY MONEY). Dữ liệu của hai phần mềm được tách riêng, nhưng nếu bạn xóa toàn bộ dữ liệu trang trong cài đặt trình duyệt thì cả hai cùng mất.'])));
+    goc.appendChild(muc('Nhắc việc hoạt động thế nào', dsu([
+      'Khi đang mở ứng dụng: nhắc hiện trong ứng dụng (chuông, thông báo). Đây là kiểu duy nhất của phiên bản này.',
+      'Ứng dụng chạy nền: iPhone thường tạm dừng ứng dụng nền nên không hứa nhắc đúng giờ. Mở lại ứng dụng sẽ có tóm tắt các nhắc đã đến.',
+      'Ứng dụng đã đóng: không nhắc được (cần máy chủ đẩy thông báo, MY WORK không dùng).'])));
+    goc.appendChild(muc('Mẹo: đặt lời nhắc lặp trong ứng dụng Lời nhắc của iPhone', dsu([
+      'Mở ứng dụng Lời nhắc có sẵn của iPhone, tạo lời nhắc "Mở MY WORK xem việc hôm nay".', 'Đặt giờ 11:00, chọn Lặp lại: Hằng ngày.', 'Tạo thêm một lời nhắc nữa lúc 16:00.'], 'ol')));
+    vung.appendChild(goc);
+  }
+
+  ui.dangKy({ id: 'cai-dat', ten: 'Cài đặt', bieuTuong: '⚙', vung: 'them', thuTu: 40, moTa: 'Tên, giao diện, nhóm việc, giờ nhắc, dữ liệu', ve: veCaiDat });
+  ui.dangKy({ id: 'huong-dan', ten: 'Hướng dẫn', bieuTuong: '?', vung: 'them', thuTu: 50, moTa: 'Cài lên màn hình chính, lưu ý dữ liệu và nhắc việc', ve: veHuongDan });
+})();
