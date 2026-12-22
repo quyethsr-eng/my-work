@@ -442,9 +442,9 @@
           var cs = map[iso] || { sk: [], viec: [], nho: [] };
           var viecMo = cs.viec.filter(function (t) { return !MW.viec.laDong(t); }).length;
           var mk = [];
-          if (cs.sk.length) mk.push(h('span', { class: 'mk mk-sk', text: '●' }));
-          if (viecMo) mk.push(h('span', { class: 'mk mk-viec', text: '☐' }));
-          if (cs.nho.length) mk.push(h('span', { class: 'mk mk-nho', text: '★' }));
+          if (cs.sk.length) mk.push(h('span', { class: 'mk mk-sk', text: '● ' + cs.sk.length }));
+          if (viecMo) mk.push(h('span', { class: 'mk mk-viec', text: '☐ ' + viecMo }));
+          if (cs.nho.length) mk.push(h('span', { class: 'mk mk-nho', text: '★ ' + cs.nho.length }));
           var kt = [];
           if (cs.sk.length) kt.push(cs.sk.length + ' sự kiện');
           if (viecMo) kt.push(viecMo + ' việc đến hạn');
@@ -460,7 +460,7 @@
         })(MW.congNgay(tu, i));
       }
       trai.appendChild(luoi);
-      trai.appendChild(h('p', { class: 'phu nho lich-chu-thich', text: '● Sự kiện   ☐ Việc đến hạn   ★ Ngày đáng nhớ' }));
+      trai.appendChild(h('p', { class: 'phu nho lich-chu-thich', text: '● Sự kiện   ☐ Việc đến hạn   ★ Ngày đáng nhớ   (số = số lượng trong ngày)' }));
       khung.appendChild(trai);
 
       /* Danh sách của ngày đang chọn */

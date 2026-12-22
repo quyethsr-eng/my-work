@@ -19,6 +19,60 @@
   var MQ = window.matchMedia ? window.matchMedia('(min-width: 900px)') : { matches: false };
   var THU_NGAN = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 
+  /* ---------- Biểu đồ (SVG tự vẽ, không thư viện) ---------- */
+  var MAU_TT = { chua_bat_dau: '#94a3b8', dang_thuc_hien: '#2563eb', tam_hoan: '#f59e0b', hoan_thanh: '#16a34a', huy_bo: '#ef4444' };
+  function mauAnToan(m, mac) { return typeof m === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(m) ? m : mac; }
+  function veBieuDo(d) {
+    var dem = {}, tong = 0;
+    MW.TRANG_THAI.forEach(function (z) { dem[z.ma] = 0; });
+    var theoNhom = {};
+    d.viec.forEach(function (t) {
+      if (dem[t.trangThai] === undefined) return;
+      dem[t.trangThai]++; tong++;
+      if (t.trangThai === 'huy_bo' || t.trangThai === 'hoan_thanh') return;
+      var k = t.nhomId && d.nhomMap[t.nhomId] ? t.nhomId : '_none';
+      theoNhom[k] = (theoNhom[k] || 0) + 1;
+    });
+    if (!tong) return null;
+    /* Vòng tròn theo trạng thái: chu vi 100 để stroke-dasharray bằng đúng phần trăm */
+    var svg = '<svg viewBox="0 0 42 42" class="bd-vong" role="img" aria-label="Biểu đồ vòng: số việc theo trạng thái, tổng ' + tong + ' việc"><circle cx="21" cy="21" r="15.9155" fill="none" stroke="var(--mau-vien)" stroke-width="6"/>';
+    var off = 25;
+    MW.TRANG_THAI.forEach(function (z) {
+      var p = dem[z.ma] * 100 / tong;
+      if (!p) return;
+      svg += '<circle cx="21" cy="21" r="15.9155" fill="none" stroke="' + MAU_TT[z.ma] + '" stroke-width="6" stroke-dasharray="' + p.toFixed(3) + ' ' + (100 - p).toFixed(3) + '" stroke-dashoffset="' + off.toFixed(3) + '"/>';
+      off -= p;
+    });
+    svg += '<text x="21" y="21.5" text-anchor="middle" class="bd-so">' + tong + '</text><text x="21" y="27" text-anchor="middle" class="bd-nhan">việc</text></svg>';
+    var vong = h('div', { class: 'bd-hinh' });
+    vong.innerHTML = svg;
+    var chuThich = h('ul', { class: 'bd-chu-thich' });
+    MW.TRANG_THAI.forEach(function (z) {
+      if (!dem[z.ma]) return;
+      chuThich.appendChild(h('li', null, h('span', { class: 'cham-mau', style: 'background:' + MAU_TT[z.ma], 'aria-hidden': 'true' }),
+        h('span', { class: 'bd-ten', text: z.ten }), h('strong', { text: String(dem[z.ma]) }),
+        h('span', { class: 'phu nho', text: Math.round(dem[z.ma] * 100 / tong) + '%' })));
+    });
+    var khoiVong = h('div', { class: 'bd-hang' }, vong, chuThich);
+
+    /* Cột ngang: việc chưa xong theo nhóm */
+    var dsN = Object.keys(theoNhom).map(function (k) {
+      var g = k === '_none' ? null : d.nhomMap[k];
+      return { ten: g ? g.ten : 'Chưa phân nhóm', mau: mauAnToan(g && g.mau, '#64748b'), n: theoNhom[k] };
+    }).sort(function (a, b) { return b.n - a.n; }).slice(0, 8);
+    var node = h('div', { class: 'bd' }, h('h3', { class: 'bd-tieu-de', text: 'Việc theo trạng thái' }), khoiVong);
+    if (dsN.length) {
+      var max = dsN[0].n, ul = h('ul', { class: 'bd-cot' });
+      dsN.forEach(function (x) {
+        var thanh = h('span', { class: 'bd-thanh' }, h('span', { class: 'bd-thanh-do', style: 'width:' + Math.max(4, Math.round(x.n * 100 / max)) + '%;background:' + x.mau }));
+        ul.appendChild(h('li', null, h('span', { class: 'bd-ten', text: x.ten }), thanh, h('strong', { text: String(x.n) })));
+      });
+      node.appendChild(h('h3', { class: 'bd-tieu-de', text: 'Việc chưa xong theo nhóm' }));
+      node.appendChild(ul);
+    }
+    return node;
+  }
+
   function veTongQuan(vung) {
     var goc = h('div', { class: 'tq' });
     var homNayVe = MW.homNayISO();
@@ -100,6 +154,9 @@
             muc.length ? ds : h('span', { class: 'phu nho', text: 'Không có gì' })));
         }
         khoi.push({ id: 'lich-7', ten: 'Lịch 7 ngày tới', thuTu: 50, dem: coLich ? 1 : 0, demHien: false, mo: false, node: coLich ? ul7 : null });
+
+        var bd = veBieuDo(d);
+        khoi.push({ id: 'bieu-do', ten: 'Biểu đồ', thuTu: 45, dem: bd ? 1 : 0, demHien: false, mo: true, node: bd });
 
         var moi = d.viec.slice().sort(function (a, b) { return b.ngayCapNhat - a.ngayCapNhat; }).slice(0, 5);
         khoi.push({ id: 'moi-cap-nhat', ten: 'Mới cập nhật', thuTu: 90, dem: moi.length, mo: false, node: moi.length ? dsViec(moi, opt) : null });

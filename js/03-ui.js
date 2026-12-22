@@ -38,6 +38,28 @@
     return c.length ? c[0].id : 'them';
   }
 
+  /* ---------- Biểu tượng nét (SVG, không thư viện) ---------- */
+  var BT_SVG = {
+    'tong-quan': '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
+    'cong-viec': '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/>',
+    'lich': '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    'ngay-dang-nho': '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+    'them': '<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>',
+    'thong-bao': '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+    'thung-rac': '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+    'sao-luu': '<path d="M7 4v14M3 14l4 4 4-4M17 20V6M13 10l4-4 4 4"/>',
+    'cai-dat': '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+    'huong-dan': '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7M12 17h.01"/>'
+  };
+  // Trả về nội dung cho ô biểu tượng: SVG nếu có, không thì ký tự cũ
+  function veBt(id, bt) {
+    var p = BT_SVG[id];
+    if (!p) return bt || '•';
+    var s = h('span', { class: 'bt-svg' });
+    s.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">' + p + '</svg>';
+    return s;
+  }
+
   /* ---------- Thanh điều hướng ---------- */
   function veDieuHuong() {
     var nav = document.getElementById('dieuHuong');
@@ -66,7 +88,7 @@
   // tenNgan: tên rút gọn cho thanh dưới của iPhone (máy tính dùng tên đầy đủ)
   function mucNav(id, bt, ten, dangChon, lop, tenNgan) {
     var a = h('a', { href: '#/' + id, class: 'nav-muc' + (lop ? ' ' + lop : '') + (dangChon ? ' dang-chon' : '') },
-      h('span', { class: 'nav-bt', 'aria-hidden': 'true' }, bt || '•'),
+      h('span', { class: 'nav-bt', 'aria-hidden': 'true' }, veBt(id, bt)),
       tenNgan ? h('span', { class: 'nav-ten' }, h('span', { class: 'nav-ten-day', text: ten }), h('span', { class: 'nav-ten-ngan', text: tenNgan }))
         : h('span', { class: 'nav-ten' }, ten));
     if (dangChon) a.setAttribute('aria-current', 'page');
@@ -267,7 +289,7 @@
         var ul = h('ul', { class: 'the danh-sach-menu' });
         dsM.forEach(function (m) {
           ul.appendChild(h('li', null, h('a', { href: '#/' + m.id, class: 'dong-menu' },
-            h('span', { class: 'nav-bt', 'aria-hidden': 'true' }, m.bieuTuong || '•'),
+            h('span', { class: 'nav-bt', 'aria-hidden': 'true' }, veBt(m.id, m.bieuTuong)),
             h('span', { class: 'dong-menu-nd' }, h('strong', { text: m.ten }), m.moTa ? h('span', { class: 'phu nho', text: m.moTa }) : null),
             h('span', { class: 'phu', 'aria-hidden': 'true' }, '›'))));
         });
