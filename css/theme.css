@@ -299,3 +299,11 @@ h1 { font-size: 28px; font-weight: 800; letter-spacing: -.4px; line-height: 1.2;
 :root[data-chu-de="toi"] .cv-cong-cu #cv-xuat-csv::before {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2386efac' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v12M7 11l5 5 5-5M5 20h14'/%3E%3C/svg%3E");
 }
+
+/* 1.2.4 – ngày âm lịch nhỏ dưới số ngày dương trong ô Lịch tháng */
+.lich-am { display: block; font-size: 10px; line-height: 12px; margin-top: 1px; color: var(--mau-chu-phu, #526077); opacity: .85; text-align: center; }
+.lich-am.dau-thang { font-weight: 700; color: #4338ca; opacity: 1; }
+:root[data-chu-de="toi"] .lich-am.dau-thang { color: #a5b4fc; }
+.lich-o.khac-thang .lich-am { opacity: .4; }
+.lich-o.la-hom-nay .lich-am { font-weight: 700; }
+@media (min-width: 900px) { .lich-am { font-size: 11px; line-height: 14px; } }

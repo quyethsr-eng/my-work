@@ -1,7 +1,7 @@
 /* =====================================================================
    MY WORK – 01-core.js
    Hằng số, tiền tố lưu trữ, tiện ích ngày, tìm không dấu, tạo phần tử.
-   Phiên bản ứng dụng 1.2.3 (phải khớp PHIEN_BAN trong sw.js).
+   Phiên bản ứng dụng 1.2.4 (phải khớp PHIEN_BAN trong sw.js).
    Quy ước: mọi tên lưu trữ có tiền tố "mywork_" (chung tên miền với MY MONEY).
    Không dùng module, không fetch tệp cục bộ, không thư viện.
    ===================================================================== */
@@ -11,7 +11,7 @@
 
   MW.CFG = Object.freeze({
     TEN: 'MY WORK',
-    PHIEN_BAN: '1.2.3',          // đồng bộ với sw.js
+    PHIEN_BAN: '1.2.4',          // đồng bộ với sw.js
     PHIEN_BAN_HIEN_THI: '1.2',
     DB_TEN: 'mywork_db',
     DB_PHIEN_BAN: 1,             // phiên bản IndexedDB (chỉ tăng khi thêm kho/chỉ mục)

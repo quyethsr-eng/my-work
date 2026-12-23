@@ -457,12 +457,14 @@
           if (viecMo) kt.push(viecMo + ' việc đến hạn');
           if (cs.nho.length) kt.push(cs.nho.length + ' ngày đáng nhớ');
           var khac = iso.slice(0, 7) !== dau.slice(0, 7);
+          var am = MW.amLich && MW.amLich.sangAm(iso);
+          var amChu = am ? (am.ngay === 1 ? am.ngay + '/' + am.thang + (am.nhuan ? 'N' : '') : String(am.ngay)) : '';
           var cls = 'lich-o' + (khac ? ' khac-thang' : '') + (iso === du.hn ? ' la-hom-nay' : '') + (iso === tt.chon ? ' dang-chon' : '');
           var o = h('button', { type: 'button', class: cls, 'data-ngay': iso, 'aria-pressed': iso === tt.chon ? 'true' : 'false',
             'aria-current': iso === du.hn ? 'date' : null,
-            'aria-label': MW.ngayDayDu(iso) + (iso === du.hn ? ', hôm nay' : '') + ': ' + (kt.length ? kt.join(', ') : 'không có gì'),
+            'aria-label': MW.ngayDayDu(iso) + (am ? ', âm lịch ' + am.ngay + '/' + am.thang + (am.nhuan ? ' nhuận' : '') : '') + (iso === du.hn ? ', hôm nay' : '') + ': ' + (kt.length ? kt.join(', ') : 'không có gì'),
             onclick: function () { MW.lich.chonNgay(iso); ve(iso); } },
-            h('span', { class: 'lich-so', text: String(+iso.slice(8, 10)) }), h('span', { class: 'lich-mk', 'aria-hidden': 'true' }, mk));
+            h('span', { class: 'lich-so', text: String(+iso.slice(8, 10)) }), h('span', { class: 'lich-am' + (am && am.ngay === 1 ? ' dau-thang' : ''), 'aria-hidden': 'true', text: amChu }), h('span', { class: 'lich-mk', 'aria-hidden': 'true' }, mk));
           luoi.appendChild(o);
         })(MW.congNgay(tu, i));
       }
