@@ -152,7 +152,9 @@
     nhacSaoLuuSauNgay: 7,
     daXemHuongDanCai: false,           // của thiết bị, không nằm trong tệp sao lưu
     thongBaoTrinhDuyet: { bat: false }, // v1.1: của thiết bị (quyền trình duyệt từng máy), không nằm trong tệp sao lưu
-    dauCsv: ';'                        // v1.1: dấu phân cách CSV (Excel tiếng Việt dùng ;)
+    dauCsv: ';',                       // v1.1: dấu phân cách CSV (Excel tiếng Việt dùng ;)
+    tuyChinhTrangThai: null,           // v1.2: tên, màu, thứ tự trạng thái (null = mặc định); đi theo tệp sao lưu
+    tuyChinhUuTien: null               // v1.2: tên, màu ưu tiên (null = mặc định)
   };
   var KHOA_THIET_BI = ['saoLuuGanNhat', 'daXemHuongDanCai', 'thongBaoTrinhDuyet'];
   var bo = {};

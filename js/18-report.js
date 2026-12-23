@@ -14,8 +14,6 @@
   var MW = window.MW, h = MW.h, ui = MW.ui;
   var NS = 'http://www.w3.org/2000/svg';
   var THU_NGAN = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];      // tuần bắt đầu Thứ Hai
-  var MAU_TT = { chua_bat_dau: '#94a3b8', dang_thuc_hien: '#2563eb', tam_hoan: '#f59e0b', hoan_thanh: '#16a34a', huy_bo: '#ef4444' };
-  var MAU_UT = { thap: '#94a3b8', trung_binh: '#2563eb', cao: '#f59e0b', khan_cap: '#ef4444' };
   var MAU_DUNG = '#16a34a', MAU_TRE = '#ef4444';
   var TOI_DA_TRE = 20, TOI_DA_NHOM = 8;
 
@@ -132,7 +130,11 @@
   /* ---------- SVG ---------- */
   function el(tag, at, text) {
     var e = document.createElementNS(NS, tag);
-    if (at) for (var k in at) if (Object.prototype.hasOwnProperty.call(at, k)) e.setAttribute(k, at[k]);
+    if (at) for (var k in at) if (Object.prototype.hasOwnProperty.call(at, k)) {
+      // màu dạng var(--…) đặt qua style để chắc chắn chạy trên mọi trình duyệt
+      if ((k === 'fill' || k === 'stroke') && String(at[k]).indexOf('var(') === 0) e.style.setProperty(k, at[k]);
+      else e.setAttribute(k, at[k]);
+    }
     if (text !== undefined && text !== null) e.textContent = String(text);
     return e;
   }
@@ -142,10 +144,10 @@
     var svg = el('svg', { viewBox: '0 0 42 42', class: 'bd-vong', role: 'img', 'aria-label': 'Biểu đồ vòng: số việc theo trạng thái, tổng ' + r.tong + ' việc' });
     svg.appendChild(el('circle', { cx: 21, cy: 21, r: 15.9155, fill: 'none', stroke: 'var(--mau-vien)', 'stroke-width': 6 }));
     var off = 25;
-    MW.TRANG_THAI.forEach(function (z) {
+    MW.danhMuc.trangThai().forEach(function (z) {
       var p = r.theoTT[z.ma] * 100 / r.tong;
       if (!p) return;
-      svg.appendChild(el('circle', { cx: 21, cy: 21, r: 15.9155, fill: 'none', stroke: MAU_TT[z.ma], 'stroke-width': 6,
+      svg.appendChild(el('circle', { cx: 21, cy: 21, r: 15.9155, fill: 'none', stroke: MW.danhMuc.mau('trangThai', z.ma), 'stroke-width': 6,
         'stroke-dasharray': p.toFixed(3) + ' ' + (100 - p).toFixed(3), 'stroke-dashoffset': off.toFixed(3) }));
       off -= p;
     });
@@ -224,9 +226,9 @@
     vung.appendChild(goc);
     var so = function (n, nhan, lop) { return h('li', { class: 'bc-so ' + (lop || '') }, h('strong', { text: String(n) }), h('span', { text: nhan })); };
     goc.appendChild(h('ul', { class: 'bc-cac-so', 'aria-label': 'Số liệu của kỳ' },
-      so(r.tong, 'Tổng', ''), so(r.xong, 'Hoàn thành', 'bc-luc'), so(r.tiLe === null ? '–' : r.tiLe + '%', 'Tỷ lệ', 'bc-xanh'),
+      so(r.tong, 'Tổng', ''), so(r.xong, MW.danhMuc.ten('trangThai', 'hoan_thanh'), 'bc-luc'), so(r.tiLe === null ? '–' : r.tiLe + '%', 'Tỷ lệ', 'bc-xanh'),
       so(r.dung, 'Đúng hạn', 'bc-luc'), so(r.tre, 'Trễ hạn', r.tre ? 'bc-do' : '')));
-    goc.appendChild(h('p', { class: 'phu nho bc-phu', text: 'Hủy bỏ ' + r.huy + ' · Tạm hoãn ' + r.hoan + ' · Không có hạn ' + r.khongHan }));
+    goc.appendChild(h('p', { class: 'phu nho bc-phu', text: MW.danhMuc.ten('trangThai', 'huy_bo') + ' ' + r.huy + ' · ' + MW.danhMuc.ten('trangThai', 'tam_hoan') + ' ' + r.hoan + ' · Không có hạn ' + r.khongHan }));
     if (!r.tong) {
       goc.appendChild(h('div', { class: 'the trang-thai' }, h('h2', { text: 'Chưa có việc nào trong kỳ này' }),
         h('p', { class: 'phu', text: 'Việc được xếp vào kỳ theo hạn gốc (việc không có hạn thì theo ngày tạo). Thử chọn kỳ khác bằng nút ‹ ›.' })));
@@ -239,7 +241,7 @@
 
     /* 1. Theo trạng thái (vòng) */
     var hangTT = [];
-    MW.TRANG_THAI.forEach(function (z) { if (r.theoTT[z.ma]) hangTT.push({ mau: MAU_TT[z.ma], ten: z.ten, so: [r.theoTT[z.ma], phanTram(r.theoTT[z.ma], r.tong)] }); });
+    MW.danhMuc.trangThai().forEach(function (z) { if (r.theoTT[z.ma]) hangTT.push({ mau: MW.danhMuc.mau('trangThai', z.ma), ten: z.ten, so: [r.theoTT[z.ma], phanTram(r.theoTT[z.ma], r.tong)] }); });
     luoi.appendChild(khungBd('Việc theo trạng thái', h('div', { class: 'bd-hang' }, h('div', { class: 'bd-hinh' }, veVong(r)),
       h('div', { class: 'bc-bang-cuon' }, bangSo('Số việc theo trạng thái', ['Trạng thái', 'Số việc', 'Tỷ lệ'], hangTT)))));
 
@@ -248,9 +250,9 @@
       bangSo('Số việc theo nhóm', ['Nhóm', 'Số việc'], r.theoNhom.map(function (x) { return { mau: x.mau, ten: x.ten, so: [x.n] }; }))));
 
     /* 3. Theo mức ưu tiên (cột đứng) */
-    var cotUT = MW.UU_TIEN.map(function (z) { return { nhan: z.ten, doan: [{ v: r.theoUT[z.ma], mau: MAU_UT[z.ma] }] }; });
+    var cotUT = MW.danhMuc.uuTien().map(function (z) { return { nhan: z.ten, doan: [{ v: r.theoUT[z.ma], mau: MW.danhMuc.mau('uuTien', z.ma) }] }; });
     luoi.appendChild(khungBd('Việc theo mức ưu tiên', veCotDung(cotUT, 'Biểu đồ cột: số việc theo mức ưu tiên'),
-      bangSo('Số việc theo mức ưu tiên', ['Mức ưu tiên', 'Số việc'], MW.UU_TIEN.map(function (z) { return { mau: MAU_UT[z.ma], ten: z.ten, so: [r.theoUT[z.ma]] }; }))));
+      bangSo('Số việc theo mức ưu tiên', ['Mức ưu tiên', 'Số việc'], MW.danhMuc.uuTien().map(function (z) { return { mau: MW.danhMuc.mau('uuTien', z.ma), ten: z.ten, so: [r.theoUT[z.ma]] }; }))));
 
     /* 4. Đúng hạn / trễ hạn theo mốc con (cột xếp chồng) */
     var tong4 = 0; r.moc.forEach(function (m) { tong4 += m.dung + m.tre; });
@@ -268,7 +270,7 @@
       r.treDs.slice(0, TOI_DA_TRE).forEach(function (t) {
         ul.appendChild(h('li', null, h('a', { href: '#/viec/' + encodeURIComponent(t.id) },
           h('strong', { text: t.ma }), h('span', { class: 'bc-tre-ten', text: ' ' + t.ten }),
-          h('span', { class: 'phu nho', text: ' · hạn gốc ' + MW.ngayHienThi(hanGocCua(t)) + ' · ' + MW.tenTheoMa(MW.TRANG_THAI, t.trangThai) }))));
+          h('span', { class: 'phu nho', text: ' · hạn gốc ' + MW.ngayHienThi(hanGocCua(t)) + ' · ' + MW.danhMuc.ten('trangThai', t.trangThai) }))));
       });
       goc.appendChild(h('section', { class: 'the bc-tre' }, h('h3', { class: 'bd-tieu-de', text: 'Việc trễ hạn (' + r.treDs.length + (r.treDs.length > TOI_DA_TRE ? ', hiện ' + TOI_DA_TRE + ' việc cũ nhất' : '') + ')' }), ul));
     }

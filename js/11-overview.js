@@ -20,11 +20,10 @@
   var THU_NGAN = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 
   /* ---------- Biểu đồ (SVG tự vẽ, không thư viện) ---------- */
-  var MAU_TT = { chua_bat_dau: '#94a3b8', dang_thuc_hien: '#2563eb', tam_hoan: '#f59e0b', hoan_thanh: '#16a34a', huy_bo: '#ef4444' };
   function mauAnToan(m, mac) { return typeof m === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(m) ? m : mac; }
   function veBieuDo(d) {
     var dem = {}, tong = 0;
-    MW.TRANG_THAI.forEach(function (z) { dem[z.ma] = 0; });
+    MW.danhMuc.trangThai().forEach(function (z) { dem[z.ma] = 0; });
     var theoNhom = {};
     d.viec.forEach(function (t) {
       if (dem[t.trangThai] === undefined) return;
@@ -37,19 +36,19 @@
     /* Vòng tròn theo trạng thái: chu vi 100 để stroke-dasharray bằng đúng phần trăm */
     var svg = '<svg viewBox="0 0 42 42" class="bd-vong" role="img" aria-label="Biểu đồ vòng: số việc theo trạng thái, tổng ' + tong + ' việc"><circle cx="21" cy="21" r="15.9155" fill="none" stroke="var(--mau-vien)" stroke-width="6"/>';
     var off = 25;
-    MW.TRANG_THAI.forEach(function (z) {
+    MW.danhMuc.trangThai().forEach(function (z) {
       var p = dem[z.ma] * 100 / tong;
       if (!p) return;
-      svg += '<circle cx="21" cy="21" r="15.9155" fill="none" stroke="' + MAU_TT[z.ma] + '" stroke-width="6" stroke-dasharray="' + p.toFixed(3) + ' ' + (100 - p).toFixed(3) + '" stroke-dashoffset="' + off.toFixed(3) + '"/>';
+      svg += '<circle cx="21" cy="21" r="15.9155" fill="none" stroke="' + MW.danhMuc.mau('trangThai', z.ma) + '" style="stroke:' + MW.danhMuc.mau('trangThai', z.ma) + '" stroke-width="6" stroke-dasharray="' + p.toFixed(3) + ' ' + (100 - p).toFixed(3) + '" stroke-dashoffset="' + off.toFixed(3) + '"/>';
       off -= p;
     });
     svg += '<text x="21" y="21.5" text-anchor="middle" class="bd-so">' + tong + '</text><text x="21" y="27" text-anchor="middle" class="bd-nhan">việc</text></svg>';
     var vong = h('div', { class: 'bd-hinh' });
     vong.innerHTML = svg;
     var chuThich = h('ul', { class: 'bd-chu-thich' });
-    MW.TRANG_THAI.forEach(function (z) {
+    MW.danhMuc.trangThai().forEach(function (z) {
       if (!dem[z.ma]) return;
-      chuThich.appendChild(h('li', null, h('span', { class: 'cham-mau', style: 'background:' + MAU_TT[z.ma], 'aria-hidden': 'true' }),
+      chuThich.appendChild(h('li', null, h('span', { class: 'cham-mau', style: 'background:' + MW.danhMuc.mau('trangThai', z.ma), 'aria-hidden': 'true' }),
         h('span', { class: 'bd-ten', text: z.ten }), h('strong', { text: String(dem[z.ma]) }),
         h('span', { class: 'phu nho', text: Math.round(dem[z.ma] * 100 / tong) + '%' })));
     });
@@ -120,7 +119,7 @@
         var so = function (n, nhan, lop) { return h('li', { class: 'tq-so ' + lop }, h('strong', { text: String(n) }), h('span', { text: nhan })); };
         goc.appendChild(h('ul', { class: 'tq-cac-so', 'aria-label': 'Các con số tổng quan' },
           so(k.quaHan.length, 'Quá hạn', k.quaHan.length ? 'tq-so-loi' : ''), so(k.homNay.length, 'Hôm nay', ''),
-          so(k.sapDen.length, 'Sắp đến hạn', ''), so(k.dangLam, 'Đang thực hiện', '')));
+          so(k.sapDen.length, 'Sắp đến hạn', ''), so(k.dangLam, MW.danhMuc.ten('trangThai', 'dang_thuc_hien'), '')));
 
         /* Nhắc sao lưu (chỉ khi đã có màn hình Sao lưu để bấm vào) */
         if (ui.coManHinh('sao-luu') && MW.caiDat.get('nhacBat').saoLuu !== false && d.viec.length) {
@@ -137,7 +136,7 @@
         khoi.push({ id: 'qua-han', ten: '⚠ Quá hạn', thuTu: 10, dem: k.quaHan.length, mo: true, node: k.quaHan.length ? dsViec(k.quaHan, optDoi) : null });
         khoi.push({ id: 'tam-hoan', ten: '⏸ Tạm hoãn, đã qua hạn', thuTu: 15, dem: k.tamHoanQuaHan.length, mo: false, node: k.tamHoanQuaHan.length ? dsViec(k.tamHoanQuaHan, opt) : null });
         khoi.push({ id: 'hom-nay', ten: 'Hôm nay', thuTu: 20, dem: k.homNay.length, mo: true, node: k.homNay.length ? dsViec(k.homNay, opt) : null });
-        khoi.push({ id: 'khan-cap', ten: '‼ Khẩn cấp', thuTu: 30, dem: k.khanCap.length, mo: false, node: k.khanCap.length ? dsViec(k.khanCap, opt) : null });
+        khoi.push({ id: 'khan-cap', ten: '‼ ' + MW.danhMuc.ten('uuTien', 'khan_cap'), thuTu: 30, dem: k.khanCap.length, mo: false, node: k.khanCap.length ? dsViec(k.khanCap, opt) : null });
         khoi.push({ id: 'sap-den', ten: 'Sắp đến hạn (' + nguong + ' ngày tới)', thuTu: 40, dem: k.sapDen.length, mo: false, node: k.sapDen.length ? dsViec(k.sapDen, opt) : null });
 
         /* Lịch 7 ngày: hạn việc + (luồng sau) sự kiện, ngày đáng nhớ */

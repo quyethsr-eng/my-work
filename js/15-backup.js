@@ -41,6 +41,7 @@
       return Promise.all(CFG.KHO.map(function (n) {
         return MW.db.yc(s[n].getAll()).then(function (ds) {
           if (n === 'settings') ds = ds.filter(function (r) { return MW.caiDat.KHOA_THIET_BI.indexOf(r.key) < 0; });
+          if (n === 'attachments') ds = [];      // v1.2 luồng 3: tệp đính kèm CHƯA vào tệp sao lưu (luồng 4); không để Blob thành {} trong JSON
           du[n] = ds;
         });
       })).then(function () { return du; });
@@ -268,7 +269,7 @@
       var giuThietBi = Promise.resolve([]);
       if (kh.che === 'thay') {
         giuThietBi = Promise.all(MW.caiDat.KHOA_THIET_BI.map(function (k) { return yc(s.settings.get(k)); })).then(function (ds) { return ds.filter(Boolean); });
-        CFG.KHO.forEach(function (n) { cho.push(yc(s[n].clear())); });
+        CFG.KHO.forEach(function (n) { if (n !== 'attachments') cho.push(yc(s[n].clear())); });    // tệp đính kèm chưa có trong tệp sao lưu nên không xóa; chỉ dọn tệp mồ côi bên dưới
       }
       return giuThietBi.then(function (giu) {
         CFG.KHO.forEach(function (n) {
@@ -277,7 +278,16 @@
         giu.forEach(function (r) { cho.push(yc(s.settings.put(r))); });
         if (kh.che === 'gop' && kh.boDem) cho.push(yc(s.settings.put({ key: 'boDem', value: kh.boDem })));
         cho.push(yc(s.settings.put({ key: 'phienBanDuLieu', value: CFG.PHIEN_BAN_DU_LIEU })));
-        return Promise.all(cho);
+        return Promise.all(cho).then(function () {
+          if (kh.che !== 'thay') return null;
+          // Thay thế: bỏ tệp đính kèm của những việc không còn tồn tại
+          return yc(s.tasks.getAllKeys()).then(function (ids) {
+            var co = {}; ids.forEach(function (k) { co[k] = 1; });
+            return yc(s.attachments.getAll()).then(function (ds) {
+              return Promise.all(ds.filter(function (r) { return !co[r.taskId]; }).map(function (r) { return yc(s.attachments.delete(r.id)); }));
+            });
+          });
+        });
       });
     });
   }
@@ -306,6 +316,7 @@
     khoiXuat.appendChild(hopDem);
     khoiXuat.appendChild(nutXuat);
     khoiXuat.appendChild(kqXuat);
+    if (MW.dinhKem && MW.dinhKem.CHUA_SAO_LUU) khoiXuat.appendChild(h('p', { class: 'canh-bao', id: 'sl-luu-y-dk', text: 'Tệp đính kèm của việc CHƯA nằm trong tệp sao lưu (bản thử). Phục hồi chế độ Thay thế giữ nguyên tệp đính kèm của những việc còn tồn tại.' }));
     khoiXuat.appendChild(h('p', { class: 'phu nho', text: 'Tệp gồm toàn bộ việc, sự kiện, ngày đáng nhớ, thông báo và cài đặt (trừ vài thiết lập riêng của máy). Dùng để chuyển sang máy khác hoặc phòng khi mất dữ liệu. Gỡ ứng dụng hay xóa dữ liệu duyệt web sẽ làm mất dữ liệu trên máy; không có bảo đảm tuyệt đối, hãy sao lưu định kỳ.' }));
     goc.appendChild(khoiXuat);
 

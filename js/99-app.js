@@ -127,7 +127,7 @@
         hienLoiDuLieu('Cần cập nhật ứng dụng', 'Dữ liệu trên máy này thuộc phiên bản mới hơn bản MY WORK đang chạy. Hãy cập nhật hoặc tải lại ứng dụng, đừng nhập thêm dữ liệu ở bản cũ.', true);
         return null;
       }
-      return MW.caiDat.coLuu('phienBanDuLieu') ? true : MW.caiDat.set('phienBanDuLieu', CFG.PHIEN_BAN_DU_LIEU).then(function () { return true; });
+      return (MW.caiDat.coLuu('phienBanDuLieu') && pb >= CFG.PHIEN_BAN_DU_LIEU) ? true : MW.caiDat.set('phienBanDuLieu', CFG.PHIEN_BAN_DU_LIEU).then(function () { return true; });
     }).then(function (ok) {
       if (!ok) return;
       var cd = MW.caiDat.get('chuDe');

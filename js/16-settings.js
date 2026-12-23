@@ -175,7 +175,7 @@
   /* ---------- Xóa dữ liệu ---------- */
   var TEN_KHO = { tasks: 'Công việc', taskGroups: 'Nhóm việc', taskHistory: 'Dòng lịch sử', events: 'Sự kiện',
     memorableDays: 'Ngày đáng nhớ', notifications: 'Thông báo', reminders: 'Mốc nhắc đã phát', recurringRules: 'Quy tắc lặp', attachments: 'Tệp đính kèm' };
-  var KHO_HIEN = ['tasks', 'taskGroups', 'taskHistory', 'events', 'memorableDays', 'notifications', 'reminders'];
+  var KHO_HIEN = ['tasks', 'taskGroups', 'taskHistory', 'events', 'memorableDays', 'notifications', 'reminders', 'attachments'];
 
   function xacNhanXoaTatCa(tk) {
     var tong = 0; Object.keys(tk).forEach(function (k) { if (k !== 'settings') tong += tk[k]; });
@@ -265,6 +265,11 @@
       var tNh = the('Nhóm việc', 'Nhóm là tùy chọn; việc không thuộc nhóm nào hiện là "Chưa phân nhóm".');
       var hopNhom = h('div'); tNh.appendChild(hopNhom); goc.appendChild(tNh);
       veNhom(hopNhom);
+
+      /* Trạng thái và ưu tiên (v1.2) */
+      var tTT = the('Trạng thái và ưu tiên', 'Đổi tên, màu (và thứ tự trạng thái) cho hợp cách gọi của bạn. Cách tính quá hạn, hoàn thành, báo cáo không đổi.');
+      var hopTT = h('div', { id: 'dm-hop' }); tTT.appendChild(hopTT); goc.appendChild(tTT);
+      MW.danhMuc.veManHinh(hopTT);
 
       /* Nhắc */
       var tN = the('Nhắc việc', 'Nhắc chỉ hiện trong ứng dụng khi đang mở (chuông và thông báo). Xem mục Hướng dẫn để biết giới hạn.');
@@ -382,7 +387,25 @@
       'Vào: Thêm → Báo cáo. Chọn kỳ Ngày, Tuần, Tháng hoặc Năm; bấm ‹ › để đổi kỳ, Nay để về kỳ hiện tại. Xem báo cáo không ghi gì vào dữ liệu.',
       'Việc thuộc kỳ theo hạn gốc (hạn lúc đặt đầu tiên), nên dời hạn không làm việc trễ biến mất khỏi kỳ cũ. Việc không có hạn thì theo ngày tạo.',
       'Tỷ lệ hoàn thành = Hoàn thành ÷ (Tổng − Hủy bỏ). Trễ hạn gồm việc xong sau hạn gốc và việc chưa xong mà hạn gốc đã qua; Hủy bỏ và Tạm hoãn không tính trễ.',
-      'Bốn biểu đồ: theo trạng thái, theo nhóm, theo mức ưu tiên, đúng hạn / trễ hạn. Mỗi biểu đồ có bảng số bên dưới.'])));
+      'Bốn biểu đồ: theo trạng thái, theo nhóm, theo mức ưu tiên, đúng hạn / trễ hạn. Mỗi biểu đồ có bảng số bên dưới.',
+      'Nếu bạn đã đổi tên trạng thái hoặc ưu tiên (Cài đặt → Trạng thái và ưu tiên), các câu giải thích trong phần này vẫn dùng tên mặc định (Chưa bắt đầu, Hoàn thành, Hủy bỏ…).'])));
+    goc.appendChild(muc('Trạng thái và ưu tiên', dsu([
+      'Vào: Thêm → Cài đặt → Trạng thái và ưu tiên. Bấm Sửa để đổi tên (tối đa 24 ký tự, không trùng) và chọn một trong 10 màu; trạng thái có thể đổi thứ tự bằng ↑ ↓.',
+      'Ưu tiên chỉ đổi tên và màu; thứ tự Thấp → Khẩn cấp giữ nguyên vì là mức độ. Không thêm, xóa, ẩn mục nào.',
+      'Chỉ đổi cách hiển thị: việc đã lưu không bị sửa; lịch sử và tệp CSV luôn dùng tên hiện hành. Tùy chỉnh đi theo tệp sao lưu. Khôi phục mặc định có xác nhận.'])));
+    goc.appendChild(muc('Ngày âm lịch và ngày giỗ', dsu([
+      'Vào: Ngày đáng nhớ → Thêm. Chọn Lịch: Âm lịch rồi nhập ngày, tháng âm. Loại "Ngày giỗ" tự gợi ý âm lịch. Các nút Tết, Rằm, Giỗ Tổ... chỉ điền sẵn vào mẫu, bạn bấm Lưu mới lưu.',
+      'Âm lịch tính theo giờ Việt Nam (UTC+7), không đổi theo múi giờ thiết bị; hỗ trợ ngày dương từ 1900 đến 2100. Ngày dương kế tiếp hiện ngay trong mẫu, danh sách, Lịch, Tổng quan và nhắc.',
+      'Tháng nhuận: ngày âm luôn tính vào tháng thường có số đó (ví dụ 15/6 ÂL luôn là tháng 6 thường, bỏ qua tháng 6 nhuận). Tháng âm chỉ có 29 ngày thì ngày 30 được tính vào ngày 29.',
+      'Một ngày âm có thể rơi hai lần hoặc không lần nào trong một năm dương; Lịch hiện đúng từng lần. Năm gốc là NĂM ÂM LỊCH (số lần giỗ, tuổi, số năm tính theo năm âm).',
+      'Lưu ý: tệp sao lưu tạo từ phiên bản này không nhập được vào MY WORK 1.1 (bản cũ sẽ từ chối, báo tạo bởi bản mới hơn).'])));
+    goc.appendChild(muc('Tệp đính kèm của việc', dsu([
+      'Mở một việc → mục Chi tiết → Tệp đính kèm → Thêm tệp. iPhone cho chọn Thư viện ảnh, Chụp ảnh hoặc ứng dụng Tệp. Việc mới: tệp được giữ tạm và chỉ ghi khi bấm Lưu; bỏ form thì không để lại tệp.',
+      'Nhận ảnh (jpg, png, gif, webp, heic), pdf, txt, csv, Word, Excel, PowerPoint. Không nhận html, svg, xml, js, exe và các loại khác (an toàn vì MY WORK chung tên miền với phần mềm khác).',
+      'Giới hạn: 5 MB mỗi tệp, 10 tệp mỗi việc, 30 MB toàn máy (từ 20 MB có cảnh báo). Ảnh tự thu nhỏ còn tối đa 1600 px và nén JPEG trước khi lưu; app báo kích thước trước và sau.',
+      'Ảnh: bấm Xem để xem ngay trong ứng dụng. Tệp khác: Chia sẻ / Lưu (iPhone: bảng chia sẻ, chọn Lưu vào Tệp; Windows: tải xuống).',
+      'Xóa một tệp là xóa hẳn (không qua Thùng rác) và có ghi vào lịch sử việc. Việc vào Thùng rác thì giữ tệp; xóa hẳn việc thì tệp bị xóa theo. Việc định kỳ: lượt mới không mang tệp của lượt trước.',
+      'Lưu ý: bản thử này CHƯA đưa tệp đính kèm vào tệp sao lưu JSON (sẽ làm ở bước sau). Gỡ ứng dụng hoặc xóa dữ liệu trình duyệt sẽ mất tệp.'])));
     goc.appendChild(muc('Việc định kỳ (lặp lại)', dsu([
       'Tạo việc lặp: Công việc → Thêm việc → nhập Hạn → mục Chi tiết → Lặp lại. Việc vừa tạo là lượt đầu tiên.',
       'Việc mới của mỗi lượt chỉ được tạo khi đến ngày của lượt, vào lúc bạn mở ứng dụng (hoặc đang mở khi qua nửa đêm). Ứng dụng không tạo việc khi đã đóng.',

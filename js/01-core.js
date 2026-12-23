@@ -1,7 +1,7 @@
 /* =====================================================================
    MY WORK – 01-core.js
    Hằng số, tiền tố lưu trữ, tiện ích ngày, tìm không dấu, tạo phần tử.
-   Phiên bản ứng dụng 1.1.1 (phải khớp PHIEN_BAN trong sw.js).
+   Phiên bản ứng dụng 1.2.0 (phải khớp PHIEN_BAN trong sw.js).
    Quy ước: mọi tên lưu trữ có tiền tố "mywork_" (chung tên miền với MY MONEY).
    Không dùng module, không fetch tệp cục bộ, không thư viện.
    ===================================================================== */
@@ -11,12 +11,23 @@
 
   MW.CFG = Object.freeze({
     TEN: 'MY WORK',
-    PHIEN_BAN: '1.1.1',          // đồng bộ với sw.js
-    PHIEN_BAN_HIEN_THI: '1.1',
+    PHIEN_BAN: '1.2.0',          // đồng bộ với sw.js
+    PHIEN_BAN_HIEN_THI: '1.2',
     DB_TEN: 'mywork_db',
     DB_PHIEN_BAN: 1,             // phiên bản IndexedDB (chỉ tăng khi thêm kho/chỉ mục)
-    PHIEN_BAN_DU_LIEU: 1,        // phiên bản cấu trúc dữ liệu (ghi trong settings và tệp sao lưu)
+    PHIEN_BAN_DU_LIEU: 2,        // phiên bản cấu trúc dữ liệu (ghi trong settings và tệp sao lưu)
     TIEN_TO: 'mywork_',
+    DINH_KEM: Object.freeze({     // v1.2: MỌI con số của tệp đính kèm ở đây (1 MB = 1.048.576 byte)
+      TOI_DA_TEP: 5 * 1048576,        // mỗi tệp (ảnh tính sau khi thu nhỏ)
+      TOI_DA_VIEC: 10,                // số tệp mỗi việc
+      TOI_DA_TONG: 30 * 1048576,      // tổng toàn máy
+      CANH_BAO_TONG: 20 * 1048576,    // từ mức này hiện cảnh báo
+      ANH_CANH_DAI: 1600,             // px, cạnh dài tối đa của ảnh sau khi thu nhỏ
+      ANH_NGUONG_NEN: 1048576,        // ảnh lớn hơn mức này (dù cạnh nhỏ) cũng nén lại
+      CHAT_LUONG: 0.8,                // JPEG
+      DOC_ANH_TOI_DA: 30 * 1048576,   // ảnh nguồn lớn hơn mức này không đọc vào bộ nhớ
+      TEN_TOI_DA: 120                 // ký tự của tên tệp
+    }),
     KHOA_CHU_DE: 'mywork_theme',
     KHOA_TIN_HIEU: 'mywork_tinHieu',
     KENH: 'mywork_kenh',
@@ -25,7 +36,7 @@
           'memorableDays', 'reminders', 'notifications', 'settings', 'attachments']
   });
 
-  /* Danh mục cố định (mã bên trong không đổi; chỉ tên hiển thị có thể đổi ở v1.2) */
+  /* Danh mục cố định = bảng MẶC ĐỊNH và danh sách mã hợp lệ. Tên, màu, thứ tự đang hiển thị lấy từ MW.danhMuc (22-labels.js). */
   MW.TRANG_THAI = [
     { ma: 'chua_bat_dau', ten: 'Chưa bắt đầu' },
     { ma: 'dang_thuc_hien', ten: 'Đang thực hiện' },
@@ -50,7 +61,8 @@
   MW.LOAI_NGAY_NHO = [
     { ma: 'sinh_nhat', ten: 'Sinh nhật' },
     { ma: 'ky_niem', ten: 'Kỷ niệm' },
-    { ma: 'le', ten: 'Lễ' }
+    { ma: 'le', ten: 'Lễ' },
+    { ma: 'gio', ten: 'Ngày giỗ' }
   ];
   MW.tenTheoMa = function (ds, ma) {
     for (var i = 0; i < ds.length; i++) if (ds[i].ma === ma) return ds[i].ten;

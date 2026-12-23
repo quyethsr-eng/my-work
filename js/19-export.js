@@ -42,7 +42,7 @@
     ds.forEach(function (t) {
       var r = [t.ma, t.ten, t.moTa, t.nhomId && nhomMap && nhomMap[t.nhomId] ? nhomMap[t.nhomId].ten : 'Chưa phân nhóm', (t.tuKhoa || []).join(', '),
         MW.ngayHienThi(t.ngayBatDau), MW.ngayHienThi(t.han), t.gioHan || '', MW.ngayHienThi(t.hanGoc),
-        MW.tenTheoMa(MW.UU_TIEN, t.uuTien), MW.tenTheoMa(MW.TRANG_THAI, t.trangThai), t.tienDo,
+        MW.danhMuc.ten('uuTien', t.uuTien), MW.danhMuc.ten('trangThai', t.trangThai), t.tienDo,
         MW.ngayHienThi(t.ngayHoanThanh), t.soLanDoi || 0, t.ruleId ? 'Có' : '', t.ghiChu, t.ketQua, luc(t.ngayTao)];
       if (tuy.phanLoai) { var pl = tuy.phanLoai(t); r.push(pl === 'dung' ? 'Đúng hạn' : pl === 'tre' ? 'Trễ hạn' : ''); }
       hang.push(r);
@@ -58,10 +58,12 @@
     return hang;
   }
   function hangNgayNho(ds) {
-    var hang = [['Tên', 'Loại', 'Ngày', 'Tháng', 'Năm gốc', 'Lịch', 'Nhắc trước (ngày)', 'Ghi chú']];
+    var hang = [['Tên', 'Loại', 'Ngày', 'Tháng', 'Năm gốc', 'Lịch', 'Ngày dương kế tiếp', 'Nhắc trước (ngày)', 'Ghi chú']];
+    var hn = MW.homNayISO();
     ds.forEach(function (m) {
+      var kt = MW.ngayNho.ngayKeTiep(m, hn);
       hang.push([m.ten, MW.tenTheoMa(MW.LOAI_NGAY_NHO, m.loai), m.ngay, m.thang, m.namGoc == null ? '' : m.namGoc, m.loaiLich === 'am' ? 'Âm lịch' : 'Dương lịch',
-        (m.nhacTruoc || []).join(', '), m.ghiChu]);
+        kt ? MW.ngayHienThi(kt) : '', (m.nhacTruoc || []).join(', '), m.ghiChu]);
     });
     return hang;
   }
@@ -166,7 +168,7 @@
       var ten = 'Hạn: ' + t.ma + ' ' + t.ten;
       dong.push('BEGIN:VEVENT', 'UID:viec-' + t.id + '@mywork', 'DTSTAMP:' + utc(t.ngayCapNhat || bay),
         'DTSTART;VALUE=DATE:' + ngayI(t.han), 'DTEND;VALUE=DATE:' + ngayI(MW.congNgay(t.han, 1)), 'TRANSP:TRANSPARENT', 'SUMMARY:' + thoat(ten));
-      var mt = ['Ưu tiên: ' + MW.tenTheoMa(MW.UU_TIEN, t.uuTien), 'Trạng thái: ' + MW.tenTheoMa(MW.TRANG_THAI, t.trangThai)];
+      var mt = ['Ưu tiên: ' + MW.danhMuc.ten('uuTien', t.uuTien), 'Trạng thái: ' + MW.danhMuc.ten('trangThai', t.trangThai)];
       if (t.nhomId && du.nhom && du.nhom[t.nhomId]) mt.push('Nhóm: ' + du.nhom[t.nhomId].ten);
       if (t.gioHan) mt.push('Giờ hạn: ' + t.gioHan);
       if (t.moTa) mt.push(t.moTa);
@@ -254,7 +256,7 @@
     } });
     tC.appendChild(dong('Danh sách việc', 'Mã, tên, nhóm, hạn, ưu tiên, trạng thái…', nutViec));
     tC.appendChild(dong('Sự kiện', 'Tên, ngày giờ, địa điểm, nhắc trước…', nutSk));
-    tC.appendChild(dong('Ngày đáng nhớ', 'Tên, ngày, tháng, năm gốc…', nutNn));
+    tC.appendChild(dong('Ngày đáng nhớ', 'Tên, ngày, tháng, năm gốc, lịch (dương/âm), ngày dương kế tiếp…', nutNn));
     var cd = MW.caiDat.get('dauCsv') === ',' ? ',' : ';';
     var rd = function (gt, nhan) {
       var r = h('input', { type: 'radio', name: 'dau-csv', value: gt, checked: cd === gt, onchange: function () {

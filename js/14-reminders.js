@@ -84,16 +84,17 @@
         // Lần xảy ra năm trước, năm nay, năm sau: để không sót mốc "trước N ngày" của lần kế tiếp
         // và mốc vừa qua của lần vừa xảy ra.
         [nam - 1, nam, nam + 1].forEach(function (y) {
-          var goc = MW.ngayNho.ngayXayRa(m, y);
+          MW.ngayNho.cacLanTrongNam(m, y).forEach(function (goc) {       // âm lịch: 0, 1 hoặc 2 lần mỗi năm dương
           dsNgay(m.nhacTruoc, [0, 1, 7]).forEach(function (n) {
             themMoc({
               loaiNhac: 'ngayDangNho', loaiDoiTuong: 'memorable', doiTuongId: m.id, href: '#/ngay-nho/' + encodeURIComponent(m.id),
               tieuDe: (n === 0 ? 'Hôm nay là: ' : 'Sắp tới: ') + m.ten,
               noiDung: function (g, k) {
                 var ch = MW.ngayNho.chuoiNam(m, g);
-                return MW.tenTheoMa(MW.LOAI_NGAY_NHO, m.loai) + ' ngày ' + MW.ngayHienThi(g) + (ch ? ' · ' + ch : '') + (k ? ' (còn ' + k + ' ngày)' : '');
+                return MW.tenTheoMa(MW.LOAI_NGAY_NHO, m.loai) + ' ngày ' + MW.ngayHienThi(g) + (MW.ngayNho.laAm(m) ? ' (' + MW.ngayNho.nhanNgay(m) + ')' : '') + (ch ? ' · ' + ch : '') + (k ? ' (còn ' + k + ' ngày)' : '');
               }
             }, goc, n, null);
+          });
           });
         });
       });

@@ -520,7 +520,7 @@
       var oNhom = h('select', { class: 'o-nhap', id: 'dk-nhom' }, h('option', { value: '', text: 'Chưa phân nhóm' }));
       nhom.forEach(function (g) { oNhom.appendChild(h('option', { value: g.id, text: g.ten, selected: g.id === r.mauViec.nhomId })); });
       var oUt = h('select', { class: 'o-nhap', id: 'dk-ut' });
-      MW.UU_TIEN.forEach(function (x) { oUt.appendChild(h('option', { value: x.ma, text: x.ten, selected: x.ma === r.mauViec.uuTien })); });
+      MW.danhMuc.uuTien().forEach(function (x) { oUt.appendChild(h('option', { value: x.ma, text: x.ten, selected: x.ma === r.mauViec.uuTien })); });
       var oMoTa = h('textarea', { class: 'o-nhap', id: 'dk-mota', rows: '2' }); oMoTa.value = r.mauViec.moTa || '';
       var oGc = h('textarea', { class: 'o-nhap', id: 'dk-gc', rows: '2' }); oGc.value = r.mauViec.ghiChu || '';
       var lap = khoiLap({ tien: 'dk-s', rule: r, choPhepKhong: false, layNeo: function () { return r.ngayBatDau; },
