@@ -38,6 +38,7 @@
     var tieu = ['Mã', 'Tên việc', 'Mô tả', 'Nhóm', 'Từ khóa', 'Ngày bắt đầu', 'Hạn', 'Giờ hạn', 'Hạn gốc', 'Ưu tiên', 'Trạng thái', 'Tiến độ (%)',
       'Ngày hoàn thành', 'Số lần dời hạn', 'Việc định kỳ', 'Ghi chú', 'Kết quả', 'Ngày tạo'];
     if (tuy.phanLoai) tieu.push('Đúng/trễ hạn');
+    tieu.push('Việc con');                                  // v1.3: cột cuối
     var hang = [tieu];
     ds.forEach(function (t) {
       var r = [t.ma, t.ten, t.moTa, t.nhomId && nhomMap && nhomMap[t.nhomId] ? nhomMap[t.nhomId].ten : 'Chưa phân nhóm', (t.tuKhoa || []).join(', '),
@@ -45,6 +46,7 @@
         MW.danhMuc.ten('uuTien', t.uuTien), MW.danhMuc.ten('trangThai', t.trangThai), t.tienDo,
         MW.ngayHienThi(t.ngayHoanThanh), t.soLanDoi || 0, t.ruleId ? 'Có' : '', t.ghiChu, t.ketQua, luc(t.ngayTao)];
       if (tuy.phanLoai) { var pl = tuy.phanLoai(t); r.push(pl === 'dung' ? 'Đúng hạn' : pl === 'tre' ? 'Trễ hạn' : ''); }
+      r.push(t.viecCon && t.viecCon.length ? MW.viecCon.chu(t.viecCon) + ' việc con' : '');   // v1.3 (có chữ để Excel không đổi "2/5" thành ngày)
       hang.push(r);
     });
     return hang;

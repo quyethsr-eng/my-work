@@ -384,3 +384,25 @@ select.o-nhap:not(.cv-sapxep) {
 .hop-lich .hop-nut .nut { border: 0; background: transparent; box-shadow: none; color: var(--mau-chinh); font-size: 17px; font-weight: 400; padding: 8px 10px; white-space: nowrap; }
 .hop-lich .hop-nut .nut:last-child { font-weight: 700; }
 @media (max-width: 340px) { .cn-o { height: 38px; } .cn-luoi { min-height: 266px; } }
+
+/* ===== v1.3 – Việc con ===== */
+.vc-khoi { margin: 4px 0 12px; }
+.vc-them-dau { min-height: 44px; }
+.vc-tieu-de { display: flex; align-items: baseline; gap: 8px; margin: 0 0 6px; }
+.vc-ds { list-style: none; margin: 0; padding: 0; }
+.vc-dong { display: flex; align-items: center; gap: 4px; padding: 2px 0; }
+.vc-tich { flex: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; cursor: pointer; }
+.vc-tich-o { width: 24px; height: 24px; margin: 0; accent-color: var(--mau-chinh); }
+.vc-ten { flex: 1 1 auto; min-width: 0; min-height: 44px; font-size: 16px; }
+.vc-xong .vc-ten { text-decoration: line-through; color: var(--mau-chu-phu); }
+.vc-nut-hop { flex: none; display: flex; gap: 2px; }
+.vc-nut { min-width: 44px; min-height: 44px; padding: 0; }
+.vc-nut:disabled { opacity: .35; }
+.vc-hang-moi { display: flex; gap: 8px; margin-top: 6px; }
+.vc-moi { flex: 1 1 auto; min-width: 0; min-height: 44px; font-size: 16px; }
+.vc-nut-them { flex: none; min-height: 44px; }
+.vc-ghi-chu-td { margin-top: 2px; }
+@media (max-width: 420px) {
+  .vc-nut-hop { gap: 0; }
+  .vc-nut { min-width: 40px; }
+}

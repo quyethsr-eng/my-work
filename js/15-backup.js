@@ -252,6 +252,8 @@
           if (typeof r.ma !== 'string' || !r.ma) return L('Có công việc thiếu mã CV.');
           if (mas[r.ma]) return L('Có hai công việc trùng mã ' + r.ma + ' trong tệp.');
           mas[r.ma] = 1;
+          var loiVc = MW.viecCon ? MW.viecCon.kiemTra(r.viecCon) : '';          // v1.3
+          if (loiVc) return L('Công việc ' + r.ma + ': ' + loiVc);
         }
         if (kho === 'taskHistory' && typeof r.taskId !== 'string') return L('Có dòng lịch sử thiếu việc liên quan.');
       }
