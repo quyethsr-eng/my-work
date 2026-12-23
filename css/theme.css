@@ -101,7 +101,7 @@ h1 { font-size: 28px; font-weight: 800; letter-spacing: -.4px; line-height: 1.2;
 /* Hàng công cụ ở Công việc (điện thoại) */
 .cv-cong-cu { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .cv-cong-cu .nut, .cv-cong-cu select {
-  min-height: 42px; width: auto; min-width: 0; padding: 6px 12px; border-radius: 999px; font-size: 14px; font-weight: 600;
+  min-height: 44px; width: auto; min-width: 0; padding: 6px 12px; border-radius: 999px; font-size: 14px; font-weight: 600;
   border: 1.5px solid transparent;
 }
 .cv-cong-cu .nut::before, .cv-cong-cu select { background-repeat: no-repeat; background-size: 18px; }
@@ -280,3 +280,22 @@ h1 { font-size: 28px; font-weight: 800; letter-spacing: -.4px; line-height: 1.2;
 .hop { border-radius: 24px; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* ----- v1.2.3: sửa tương phản và vùng chạm sau kiểm thử Toàn diện ----- */
+:root { --mau-chu-phu: #526077; }                              /* sáng: chữ phụ ≥ 4,5:1 cả trên nền tím nhạt */
+:root[data-chu-de="toi"] .lich-thu,
+:root[data-chu-de="toi"] .lich-thu:nth-child(7n+6) { color: #a5b4fc; }   /* tối: tiêu đề thứ T2–T7 */
+:root[data-chu-de="toi"] .canh-bao a { color: #93c5fd; }       /* tối: liên kết trong khung cảnh báo */
+.mn-mui { color: #64748b; }
+.bc-cach > summary { cursor: pointer; font-weight: 600; padding: 11px 0; }   /* Báo cáo: "Cách tính" ≥ 44px */
+:root[data-chu-de="toi"] .mk-sk { color: #60a5fa; }
+/* tối: biểu tượng của hàng Lọc / Sắp xếp / Xuất CSV đổi nét sang màu sáng (trước đó dùng nét tối của bản sáng) */
+:root[data-chu-de="toi"] .cv-cong-cu .nut:first-child::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237cc7ef' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5h18l-7 8v6l-4 2v-8z'/%3E%3C/svg%3E");
+}
+:root[data-chu-de="toi"] .cv-cong-cu select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23aab4ff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4'/%3E%3C/svg%3E");
+}
+:root[data-chu-de="toi"] .cv-cong-cu #cv-xuat-csv::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2386efac' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v12M7 11l5 5 5-5M5 20h14'/%3E%3C/svg%3E");
+}
