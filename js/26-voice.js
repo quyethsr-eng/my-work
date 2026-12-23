@@ -32,13 +32,13 @@
   function dangBat() { return doc().bat === 1; }
   function choPhepNut() { return hoTro() && dangBat() && (!canThuTruoc() || doc().thu === 'ok'); }
 
-  // Chế độ cục bộ (Chrome/Edge mới): hỏi một lần lúc nạp để lúc bấm nút gọi start() ngay, không chờ
-  var cucBo = false;
+  // Chế độ cục bộ (Chrome/Edge mới), chỉ dùng khi người dùng chọn (mặc định tắt vì thường kém chính xác hơn dịch vụ trực tuyến): hỏi một lần lúc nạp để lúc bấm nút gọi start() ngay, không chờ
+  var cucBoCoSan = false;
   (function () {
     var C = ctor();
     try {
       if (C && typeof C.available === 'function') {
-        C.available({ langs: [NGON_NGU], processLocally: true }).then(function (kq) { cucBo = (kq === 'available'); }, function () { /* bỏ qua */ });
+        C.available({ langs: [NGON_NGU], processLocally: true }).then(function (kq) { cucBoCoSan = (kq === 'available'); }, function () { /* bỏ qua */ });
       }
     } catch (_) { /* bỏ qua */ }
   })();
@@ -65,7 +65,7 @@
     var r = new C();
     var p = { r: r, chuCuoi: '', chuTam: '', loi: '', nghe: false, xong: false, hen: null, henToiDa: null, cheDo: 'qua mạng hoặc do trình duyệt quyết định' };
     r.lang = NGON_NGU; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
-    if (cucBo) { try { r.processLocally = true; p.cheDo = 'xử lý ngay trên máy'; } catch (_) { /* bỏ qua */ } }
+    if (cucBoCoSan && doc().cucBo === 1) { try { r.processLocally = true; p.cheDo = 'xử lý ngay trên máy'; } catch (_) { /* bỏ qua */ } }
     function datHen(ms) { clearTimeout(p.hen); p.hen = setTimeout(function () { p.dung(); }, ms); }
     p.dung = function () { try { r.stop(); } catch (_) { /* bỏ qua */ } };
     p.huy = function () { try { r.abort(); } catch (_) { /* bỏ qua */ } };
@@ -286,7 +286,12 @@
           }
         });
         vung.appendChild(h('label', { class: 'dong-bat' }, cb, h('span', { text: 'Bật nhập bằng giọng nói' })));
-        vung.appendChild(h('p', { class: 'phu nho', text: 'Ngôn ngữ: Tiếng Việt (vi-VN).' }));
+        vung.appendChild(h('p', { class: 'phu nho', text: 'Ngôn ngữ: Tiếng Việt (vi-VN). Độ chính xác do dịch vụ nhận dạng của trình duyệt quyết định; nói chậm, rõ, gần micro sẽ tốt hơn.' }));
+        if (cucBoCoSan) {
+          var cb2 = h('input', { type: 'checkbox', id: 'gn-cuc-bo', checked: doc().cucBo === 1 });
+          cb2.addEventListener('change', function () { dat('cucBo', cb2.checked ? 1 : 0); ui.toast(cb2.checked ? 'Ưu tiên xử lý trên máy' : 'Dùng dịch vụ mặc định của trình duyệt'); });
+          vung.appendChild(h('label', { class: 'dong-bat' }, cb2, h('span', { text: 'Ưu tiên xử lý ngay trên máy (riêng tư hơn, thường kém chính xác hơn)' })));
+        }
         if (dangBat() && canThuTruoc() && doc().thu !== 'ok') {
           vung.appendChild(h('p', { class: 'canh-bao', id: 'gn-can-thu', text: 'Trên iPhone đã cài lên màn hình chính, nút micro chỉ hiện sau khi bấm "Thử micro" bên dưới và thử thành công.' }));
         }
