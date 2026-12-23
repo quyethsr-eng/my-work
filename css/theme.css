@@ -427,3 +427,18 @@ select.o-nhap:not(.cv-sapxep) {
 :root[data-chu-de="toi"] .cv-cong-cu #sc-mo::before {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fbbf5c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='3' width='6' height='4' rx='1'/%3E%3Cpath d='M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2'/%3E%3C/svg%3E");
 }
+
+/* 1.3.2 · L06: tiêu đề khối Tổng quan gọn, huy hiệu số lượng riêng */
+.tq-khoi > summary { justify-content: flex-start; }
+.tq-khoi > summary .tq-tieu { min-width: 0; overflow-wrap: anywhere; }
+.tq-khoi > summary .tq-dem { flex: none; font-size: 13px; }
+.tq-khoi > summary::after { margin-left: auto; }
+/* L06: bảng việc trên máy tính, cột Mã, Hạn, Tiến độ đủ rộng, không cắt, không xuống dòng */
+.bang-viec .cot-ma, .bang-viec th.cot-ma { white-space: nowrap; min-width: 84px; }
+.bang-viec .cot-tiendo, .bang-viec th.cot-tiendo { white-space: nowrap; min-width: 112px; }
+.bang-viec .cot-han, .bang-viec th.cot-han { white-space: nowrap; }
+/* L11: lịch Ngày cuộn ngang khi nhiều sự kiện chồng giờ; cột giờ đứng yên */
+.ln-cuon { overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+.ln-gio span { position: sticky; left: 6px; display: inline-block; z-index: 3; padding: 0 4px; border-radius: 4px; background: var(--mau-the); }
+.ln-keo-ngang { margin: 0 0 4px; }
+.ln-keo-ngang[hidden] { display: none; }

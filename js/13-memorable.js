@@ -188,7 +188,7 @@
           ul.appendChild(h('li', { class: 'dong-lich' }, h('a', { class: 'dong-lich-than', href: '#/ngay-nho/' + encodeURIComponent(x.md.id) },
             h('span', { class: 'dl-bt', 'aria-hidden': 'true', text: BIEU_TUONG[x.md.loai] || '★' }),
             h('span', { class: 'dl-nd' }, h('strong', { text: x.md.ten }),
-              h('span', { class: 'phu nho', text: [laAm(x.md) ? nhanNgay(x.md) : '', MW.ngayHienThi(x.iso), chuoiConLai(x.con), n].filter(Boolean).join(' · ') })))));
+              h('span', { class: 'phu nho', text: [laAm(x.md) ? nhanNgay(x.md) : '', MW.ngayDayDu(x.iso), chuoiConLai(x.con), n].filter(Boolean).join(' · ') })))));
         });
         return { dem: ds2.length, node: h('div', null, h('p', { class: 'phu nho', text: 'Trong ' + NGAY_TONG_QUAN + ' ngày tới.' }), ul) };
       });
@@ -224,7 +224,7 @@
           var phu = laAm(md)
             ? [nhanNgay(md) + (md.namGoc ? ' năm ' + md.namGoc + ' (' + MW.amLich.canChi(md.namGoc) + ')' : ''), tenLoai(md)]
             : [ngayThang(md) + (md.namGoc ? '/' + md.namGoc : ''), tenLoai(md)];
-          if (x.iso && laAm(md)) phu.push('dương lịch ' + MW.ngayHienThi(x.iso));
+          if (x.iso) phu.push('Lần tới: ' + MW.ngayDayDu(x.iso));
           if (!x.iso) phu.push('ngoài phạm vi 1900–2100');
           var dong = h('span', { class: 'dl-nd' }, h('strong', { text: md.ten }), h('span', { class: 'phu nho', text: phu.join(' · ') }));
           var ben = h('span', { class: 'nho-ben' },

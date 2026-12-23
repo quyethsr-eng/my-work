@@ -579,6 +579,7 @@
       nhom.forEach(function (g) { g.ds.forEach(function (x) { x.soLan = g.lan.length; }); });
       return it;
     }
+    var RONG_TOI_THIEU = 96, LE_TRAI_LUOI = 62;     // L11: bề rộng tối thiểu một khối sự kiện; 56 px cột giờ + 6 px lề phải
     function veNgay(focus) {
       var iso = tt.chon;
       var cs = (dungBan(du, iso, iso)[iso]) || { sk: [], viec: [], nho: [] };
@@ -604,13 +605,16 @@
         luoi.appendChild(h('div', { class: 'ln-gio', style: 'top:' + (g * CAO_GIO) + 'px' }, h('span', { text: (g < 10 ? '0' : '') + g + ':00' })));
       }
       var lop = h('div', { class: 'ln-lop' });
-      var sm = Infinity;
-      chiaLan(coGio).forEach(function (x) {
+      var sm = Infinity, lanMax = 1;
+      var dsLan = chiaLan(coGio);
+      dsLan.forEach(function (x) { if (x.soLan > lanMax) lanMax = x.soLan; });
+      luoi.style.minWidth = (LE_TRAI_LUOI + lanMax * RONG_TOI_THIEU) + 'px';   // L11: mỗi khối chồng giờ rộng ≥ 96 px, thiếu chỗ thì cuộn ngang
+      dsLan.forEach(function (x) {
         var e = x.e, cao = Math.max((x.den - x.tu) * CAO_GIO / 60, 30);
         if (x.tu < sm) sm = x.tu;
         var phu = [chuoiGio(e)]; if (e.diaDiem) phu.push(e.diaDiem);
         lop.appendChild(h('a', { class: 'ln-sk', href: '#/su-kien/' + encodeURIComponent(e.id), 'data-sk': e.id,
-          'aria-label': e.ten + ', ' + chuoiGio(e) + (e.diaDiem ? ', ' + e.diaDiem : ''),
+          'aria-label': e.ten + ', ' + chuoiGio(e) + (e.diaDiem ? ', ' + e.diaDiem : ''), title: e.ten,
           style: 'top:' + (x.tu * CAO_GIO / 60) + 'px;height:' + cao + 'px;left:' + (x.lan * 100 / x.soLan) + '%;width:' + (100 / x.soLan) + '%' },
           h('strong', { text: e.ten }), h('span', { class: 'nho', text: phu.join(' · ') })));
       });
@@ -621,9 +625,12 @@
       luoi.appendChild(lop);
       cuon.appendChild(luoi);
       if (!coGio.length) khung.appendChild(h('p', { class: 'phu nho', text: 'Không có sự kiện theo giờ trong ngày này.' }));
+      var nhac = h('p', { class: 'phu nho ln-keo-ngang', hidden: true, text: 'Kéo ngang để xem hết' });
+      khung.appendChild(nhac);
       khung.appendChild(cuon);
       khung.appendChild(h('div', { class: 'hang-nut' }, h('a', { class: 'nut', href: '#/su-kien/moi/' + iso, text: '+ Thêm sự kiện ngày này' })));
       hop.appendChild(khung);
+      nhac.hidden = !(cuon.scrollWidth > cuon.clientWidth + 1);
       cuon.scrollTop = Math.max(0, (sm === Infinity ? 7 * 60 : sm) * CAO_GIO / 60 - 8);
       datTieuDiem(focus);
     }

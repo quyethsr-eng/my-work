@@ -8,7 +8,7 @@
    PHIEN_BAN phải khớp MW.CFG.PHIEN_BAN trong js/01-core.js.
    ===================================================================== */
 'use strict';
-var PHIEN_BAN = '1.3.1';
+var PHIEN_BAN = '1.3.2';
 var TIEN_TO = 'mywork_cache_';
 var CACHE = TIEN_TO + PHIEN_BAN;
 var TEP = [

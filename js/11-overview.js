@@ -139,7 +139,7 @@
         khoi.push({ id: 'tam-hoan', ten: '⏸ Tạm hoãn, đã qua hạn', thuTu: 15, dem: k.tamHoanQuaHan.length, mo: false, node: k.tamHoanQuaHan.length ? dsViec(k.tamHoanQuaHan, opt) : null });
         khoi.push({ id: 'hom-nay', ten: 'Hôm nay', thuTu: 20, dem: k.homNay.length, mo: true, node: k.homNay.length ? dsViec(k.homNay, opt) : null });
         khoi.push({ id: 'khan-cap', ten: '‼ ' + MW.danhMuc.ten('uuTien', 'khan_cap'), thuTu: 30, dem: k.khanCap.length, mo: false, node: k.khanCap.length ? dsViec(k.khanCap, opt) : null });
-        khoi.push({ id: 'sap-den', ten: 'Sắp đến hạn (' + nguong + ' ngày tới)', thuTu: 40, dem: k.sapDen.length, mo: false, node: k.sapDen.length ? dsViec(k.sapDen, opt) : null });
+        khoi.push({ id: 'sap-den', ten: 'Sắp đến hạn · ' + nguong + ' ngày tới', thuTu: 40, dem: k.sapDen.length, mo: false, node: k.sapDen.length ? dsViec(k.sapDen, opt) : null });
 
         /* Lịch 7 ngày: hạn việc + (luồng sau) sự kiện, ngày đáng nhớ */
         var coLich = false, ul7 = h('ul', { class: 'tq-lich' });
@@ -181,8 +181,9 @@
           khoi.forEach(function (x) {
             if (!x.node) return;
             coGi = true;
-            var tieu = x.ten + (x.dem && x.demHien !== false ? ' (' + x.dem + ')' : '');
-            goc.appendChild(h('details', { class: 'the tq-khoi tq-' + x.id, open: may || x.mo }, h('summary', { text: tieu }), x.node));
+            var coDem = x.dem && x.demHien !== false;
+            var sm = h('summary', null, h('span', { class: 'tq-tieu', text: x.ten }), coDem ? h('span', { class: 'huy-hieu tq-dem', 'aria-label': x.dem + ' mục', text: String(x.dem) }) : null);
+            goc.appendChild(h('details', { class: 'the tq-khoi tq-' + x.id, open: may || x.mo }, sm, x.node));
           });
           if (!d.viec.length) {
             goc.appendChild(ui.trangThaiTrong('Chưa có việc nào', 'Gõ tên việc vào ô "Thêm nhanh" ở trên, hoặc bấm dấu + để nhập chi tiết hơn.'));
