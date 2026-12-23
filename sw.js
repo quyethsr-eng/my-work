@@ -8,12 +8,12 @@
    PHIEN_BAN phải khớp MW.CFG.PHIEN_BAN trong js/01-core.js.
    ===================================================================== */
 'use strict';
-var PHIEN_BAN = '1.3.0';
+var PHIEN_BAN = '1.3.1';
 var TIEN_TO = 'mywork_cache_';
 var CACHE = TIEN_TO + PHIEN_BAN;
 var TEP = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'css/theme.css',
-  'js/01-core.js', 'js/02-db.js', 'js/03-ui.js', 'js/10-tasks.js', 'js/11-overview.js', 'js/12-calendar.js', 'js/13-memorable.js', 'js/14-reminders.js', 'js/15-backup.js', 'js/16-settings.js', 'js/17-recurring.js', 'js/18-report.js', 'js/19-export.js', 'js/20-lunar.js', 'js/21-attach.js', 'js/22-labels.js', 'js/23-subtasks.js', 'js/99-app.js',
+  'js/01-core.js', 'js/02-db.js', 'js/03-ui.js', 'js/10-tasks.js', 'js/11-overview.js', 'js/12-calendar.js', 'js/13-memorable.js', 'js/14-reminders.js', 'js/15-backup.js', 'js/16-settings.js', 'js/17-recurring.js', 'js/18-report.js', 'js/19-export.js', 'js/20-lunar.js', 'js/21-attach.js', 'js/22-labels.js', 'js/23-subtasks.js', 'js/24-copy.js', 'js/99-app.js',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'
 ];
 var GOC = new URL(self.registration.scope).pathname;     // ví dụ /my-work/

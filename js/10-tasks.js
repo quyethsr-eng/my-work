@@ -443,7 +443,8 @@
         .catch(function (e) { ui.toast(MW.loiChu(e, 'Xuất CSV'), { loai: 'loi' }); })
         .then(function () { nutXuat.disabled = false; });
     } });
-    var hangDem = h('div', { class: 'cv-hang-dem' }, dem, (MW.xuat && mayTinh) ? nutXuat : null);
+    var nutChep = MW.saoChep ? MW.saoChep.nut() : null;                      // v1.3.1: sao chép việc để dán Zalo
+    var hangDem = h('div', { class: 'cv-hang-dem' }, dem, h('div', { class: 'cv-hang-nut' }, (MW.xuat && mayTinh) ? nutXuat : null, mayTinh ? nutChep : null));
     var hopPane = h('aside', { class: 'cv-pane', hidden: true, 'aria-label': 'Chi tiết việc' });
     var panelLoc = h('div', { class: 'cv-loc the' });
     var nutLoc = h('button', { type: 'button', class: 'nut', onclick: moTo });
@@ -459,7 +460,7 @@
     vung.appendChild(ui.tieuDe('Công việc', { nut: mayTinh ? [h('a', { class: 'nut nut-chinh', href: '#/viec/moi', text: '+ Thêm việc' })] : [] }));
     var thanh = h('div', { class: 'cv-tim' }, tim);
     vung.appendChild(thanh);
-    if (!mayTinh) vung.appendChild(h('div', { class: 'cv-cong-cu' }, nutLoc, sel, MW.xuat ? nutXuat : null));
+    if (!mayTinh) vung.appendChild(h('div', { class: 'cv-cong-cu' }, nutLoc, sel, MW.xuat ? nutXuat : null, nutChep));
     var khung = h('div', { class: 'cv-khung' + (mayTinh ? ' cv-may' : '') });
     if (mayTinh) { khung.appendChild(panelLoc); }
     var giua = h('div', { class: 'cv-giua' }, hopChip, hangDem, hopDs, hopNgoai);

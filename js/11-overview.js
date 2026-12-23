@@ -115,6 +115,8 @@
         goc.appendChild(h('div', { class: 'tq-nhanh' }, h('div', { class: 'tq-nhanh-o' }, oNhanh, loiNhanh),
           h('button', { type: 'button', class: 'nut nut-chinh', text: 'Thêm', onclick: them })));
 
+        if (MW.saoChep) goc.appendChild(h('div', { class: 'tq-cong-cu' }, MW.saoChep.nut()));   // v1.3.1: sao chép việc để dán Zalo
+
         /* Bốn con số (khớp đúng các khối bên dưới) */
         var so = function (n, nhan, lop) { return h('li', { class: 'tq-so ' + lop }, h('strong', { text: String(n) }), h('span', { text: nhan })); };
         goc.appendChild(h('ul', { class: 'tq-cac-so', 'aria-label': 'Các con số tổng quan' },
