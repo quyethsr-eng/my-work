@@ -152,7 +152,17 @@
             h('span', { class: 'tq-lich-thu', text: (i === 0 ? 'Hôm nay' : THU_NGAN[new Date(+ng.slice(0, 4), +ng.slice(5, 7) - 1, +ng.slice(8, 10)).getDay()] + ' ' + ng.slice(8, 10) + '/' + ng.slice(5, 7)) }),
             muc.length ? ds : h('span', { class: 'phu nho', text: 'Không có gì' })));
         }
-        khoi.push({ id: 'lich-7', ten: 'Lịch 7 ngày tới', thuTu: 50, dem: coLich ? 1 : 0, demHien: false, mo: false, node: coLich ? ul7 : null });
+        var dai7 = h('div', { class: 'tq-dai7' });
+        for (var j = 0; j < 7; j++) {
+          var ng7 = MW.congNgay(hn, j), co = 0;
+          d.viec.forEach(function (t) { if (t.han === ng7 && MW.viec.dangMo(t)) co++; });
+          nguonLich.forEach(function (fn) { try { co += (fn(ng7, d) || []).length; } catch (e) { /* đã ghi lỗi ở vòng trên */ } });
+          var thu7 = THU_NGAN[new Date(+ng7.slice(0, 4), +ng7.slice(5, 7) - 1, +ng7.slice(8, 10)).getDay()];
+          dai7.appendChild(h('a', { href: '#/lich', class: 'tq-ngay-o' + (j === 0 ? ' la-hom-nay' : '') + (co ? ' co-muc' : ''), 'aria-label': (j === 0 ? 'Hôm nay, ' : '') + thu7 + ' ' + ng7.slice(8, 10) + '/' + ng7.slice(5, 7) + (co ? ', ' + co + ' mục' : ', không có gì') },
+            h('span', { class: 'tq-ngay-thu', text: thu7 }), h('strong', { text: String(+ng7.slice(8, 10)) })));
+        }
+        var node7 = h('div', { class: 'tq-lich7' }, dai7, coLich ? ul7 : null);
+        khoi.push({ id: 'lich-7', ten: 'Lịch 7 ngày tới', thuTu: 50, dem: coLich ? 1 : 0, demHien: false, mo: true, node: node7 });
 
         var bd = veBieuDo(d);
         khoi.push({ id: 'bieu-do', ten: 'Biểu đồ', thuTu: 45, dem: bd ? 1 : 0, demHien: false, mo: true, node: bd });

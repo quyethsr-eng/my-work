@@ -49,7 +49,10 @@
     'thung-rac': '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
     'sao-luu': '<path d="M7 4v14M3 14l4 4 4-4M17 20V6M13 10l4-4 4 4"/>',
     'cai-dat': '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
-    'huong-dan': '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7M12 17h.01"/>'
+    'huong-dan': '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7M12 17h.01"/>',
+    'bao-cao': '<rect x="3" y="12" width="4" height="8" rx="1"/><rect x="10" y="4" width="4" height="16" rx="1"/><rect x="17" y="9" width="4" height="11" rx="1"/>',
+    'dinh-ky': '<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>',
+    'xuat': '<path d="M12 15V3M7.5 7.5L12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>'
   };
   // Trả về nội dung cho ô biểu tượng: SVG nếu có, không thì ký tự cũ
   function veBt(id, bt) {
@@ -272,8 +275,20 @@
     if (l) l.textContent = thongDiep || '';
     if (thongDiep) oNhap.setAttribute('aria-invalid', 'true'); else oNhap.removeAttribute('aria-invalid');
   }
+  // Hình minh họa cho màn hình trống (bảng ghi chú có bút chì); SVG nội bộ, không tải gì từ ngoài
+  var MINH_HOA = '<svg viewBox="0 0 120 120" width="112" height="112" focusable="false">' +
+    '<circle cx="60" cy="64" r="44" fill="#dbe7ff"/><circle cx="92" cy="40" r="5" fill="#fde0c8"/><circle cx="22" cy="48" r="4" fill="#cfe3ff"/>' +
+    '<rect x="32" y="22" width="52" height="72" rx="7" fill="#eaf1ff" stroke="#3b5fc0" stroke-width="3"/>' +
+    '<rect x="48" y="16" width="20" height="12" rx="4" fill="#9fb4e6" stroke="#3b5fc0" stroke-width="3"/>' +
+    '<rect x="40" y="38" width="8" height="8" rx="2" fill="#2563eb"/><rect x="52" y="40" width="24" height="3" rx="1.5" fill="#9aa9c9"/><rect x="52" y="45" width="18" height="3" rx="1.5" fill="#c3cde4"/>' +
+    '<rect x="40" y="54" width="8" height="8" rx="2" fill="#7c3aed"/><rect x="52" y="56" width="24" height="3" rx="1.5" fill="#9aa9c9"/><rect x="52" y="61" width="16" height="3" rx="1.5" fill="#c3cde4"/>' +
+    '<rect x="40" y="70" width="8" height="8" rx="2" fill="#f59e0b"/><rect x="52" y="72" width="24" height="3" rx="1.5" fill="#9aa9c9"/><rect x="52" y="77" width="20" height="3" rx="1.5" fill="#c3cde4"/>' +
+    '<g transform="rotate(38 88 78)"><rect x="82" y="46" width="12" height="46" rx="2" fill="#fbbf24" stroke="#3b5fc0" stroke-width="2.5"/><path d="M82 92l6 12 6-12z" fill="#fde7b0" stroke="#3b5fc0" stroke-width="2.5" stroke-linejoin="round"/><rect x="82" y="46" width="12" height="9" rx="2" fill="#f87171" stroke="#3b5fc0" stroke-width="2.5"/></g>' +
+    '<path d="M100 20l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#fbbf24"/></svg>';
   function trangThaiTrong(tieu, noiDung, nut) {
-    return h('div', { class: 'the trang-thai' }, h('h2', { text: tieu }), noiDung ? h('p', { class: 'phu', text: noiDung }) : null, nut || null);
+    var hinh = h('div', { class: 'minh-hoa', 'aria-hidden': 'true' });
+    hinh.innerHTML = MINH_HOA;
+    return h('div', { class: 'the trang-thai' }, hinh, h('h2', { text: tieu }), noiDung ? h('p', { class: 'phu', text: noiDung }) : null, nut || null);
   }
 
   /* ---------- Khởi tạo khung ---------- */
@@ -286,14 +301,28 @@
       ve: function (vung) {
         vung.appendChild(tieuDe('Thêm'));
         var dsM = ds('them');
-        var ul = h('ul', { class: 'the danh-sach-menu' });
+        var NHOM_MENU = [['thong-bao', 'bao-cao', 'dinh-ky'], ['thung-rac', 'xuat', 'sao-luu'], ['cai-dat', 'huong-dan']];
+        var cacNhom = NHOM_MENU.map(function () { return []; }), conLai = [];
         dsM.forEach(function (m) {
-          ul.appendChild(h('li', null, h('a', { href: '#/' + m.id, class: 'dong-menu' },
-            h('span', { class: 'nav-bt', 'aria-hidden': 'true' }, veBt(m.id, m.bieuTuong)),
-            h('span', { class: 'dong-menu-nd' }, h('strong', { text: m.ten }), m.moTa ? h('span', { class: 'phu nho', text: m.moTa }) : null),
-            h('span', { class: 'phu', 'aria-hidden': 'true' }, '›'))));
+          var vt = -1;
+          NHOM_MENU.forEach(function (g, i) { if (g.indexOf(m.id) >= 0) vt = i; });
+          if (vt >= 0) cacNhom[vt].push(m); else conLai.push(m);
         });
-        vung.appendChild(ul);
+        if (conLai.length) cacNhom.splice(cacNhom.length - 1, 0, conLai);       // mục mới (nếu có) nằm trước nhóm Cài đặt
+        cacNhomVe(cacNhom);
+        function cacNhomVe(nhom) {
+          nhom.forEach(function (g) {
+            if (!g.length) return;
+            var ul = h('ul', { class: 'the danh-sach-menu' });
+            g.forEach(function (m) {
+              ul.appendChild(h('li', null, h('a', { href: '#/' + m.id, class: 'dong-menu' },
+                h('span', { class: 'nav-bt mn-' + m.id, 'aria-hidden': 'true' }, veBt(m.id, m.bieuTuong)),
+                h('span', { class: 'dong-menu-nd' }, h('strong', { text: m.ten }), m.moTa ? h('span', { class: 'phu nho', text: m.moTa }) : null),
+                h('span', { class: 'mn-mui', 'aria-hidden': 'true' }, '›'))));
+            });
+            vung.appendChild(ul);
+          });
+        }
         vung.appendChild(h('p', { class: 'phu nho can-giua', text: MW.CFG.TEN + ' · phiên bản ' + MW.CFG.PHIEN_BAN_HIEN_THI }));
         if (MW.pwa && MW.pwa.coBanMoi()) {
           vung.appendChild(h('button', { type: 'button', class: 'nut nut-chinh', onclick: function () { MW.pwa.capNhat(); }, text: 'Cập nhật lên bản mới' }));

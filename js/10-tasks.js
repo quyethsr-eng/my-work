@@ -360,7 +360,7 @@
         .catch(function (e) { ui.toast(MW.loiChu(e, 'Xuất CSV'), { loai: 'loi' }); })
         .then(function () { nutXuat.disabled = false; });
     } });
-    var hangDem = h('div', { class: 'cv-hang-dem' }, dem, MW.xuat ? nutXuat : null);
+    var hangDem = h('div', { class: 'cv-hang-dem' }, dem, (MW.xuat && mayTinh) ? nutXuat : null);
     var hopPane = h('aside', { class: 'cv-pane', hidden: true, 'aria-label': 'Chi tiết việc' });
     var panelLoc = h('div', { class: 'cv-loc the' });
     var nutLoc = h('button', { type: 'button', class: 'nut', onclick: moTo });
@@ -373,9 +373,10 @@
     var hen;
     tim.addEventListener('input', function () { clearTimeout(hen); hen = setTimeout(function () { loc.tim = tim.value; veDs(); }, 150); });
 
-    vung.appendChild(ui.tieuDe('Công việc', { nut: mayTinh ? [h('a', { class: 'nut nut-chinh', href: '#/viec/moi', text: '+ Thêm việc' })] : [nutLoc, sel] }));
+    vung.appendChild(ui.tieuDe('Công việc', { nut: mayTinh ? [h('a', { class: 'nut nut-chinh', href: '#/viec/moi', text: '+ Thêm việc' })] : [] }));
     var thanh = h('div', { class: 'cv-tim' }, tim);
     vung.appendChild(thanh);
+    if (!mayTinh) vung.appendChild(h('div', { class: 'cv-cong-cu' }, nutLoc, sel, MW.xuat ? nutXuat : null));
     var khung = h('div', { class: 'cv-khung' + (mayTinh ? ' cv-may' : '') });
     if (mayTinh) { khung.appendChild(panelLoc); }
     var giua = h('div', { class: 'cv-giua' }, hopChip, hangDem, hopDs, hopNgoai);
