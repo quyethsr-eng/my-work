@@ -442,3 +442,26 @@ select.o-nhap:not(.cv-sapxep) {
 .ln-gio span { position: sticky; left: 6px; display: inline-block; z-index: 3; padding: 0 4px; border-radius: 4px; background: var(--mau-the); }
 .ln-keo-ngang { margin: 0 0 4px; }
 .ln-keo-ngang[hidden] { display: none; }
+
+/* v1.3.3 – nút thao tác nhanh (YC-20261223-03) */
+.nut-thao-tac { min-height: 44px; min-width: 44px; margin-left: auto; font-weight: 600; }
+.dv-than { min-width: 0; }
+.toast-hd { flex: none; min-height: 44px; margin: -10px -12px -10px 4px; padding: 0 14px; background: transparent; border: 0; color: #7dd3fc; font: inherit; font-weight: 700; cursor: pointer; }
+:root[data-chu-de="toi"] .toast-hd { color: #0369a1; }
+.hop-thao-tac .hop-than { margin-top: 8px; }
+.tt-luoi { display: grid; gap: 10px; }
+.tt-nut { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 10px 16px; text-align: left; font: inherit; color: inherit;
+  background: var(--mau-nen, transparent); border: 1px solid var(--mau-vien); border-radius: 16px; cursor: pointer; }
+.tt-nut:active { transform: scale(.98); }
+.tt-bt { font-size: 26px; line-height: 1; width: 34px; text-align: center; flex: none; }
+.tt-chu { display: flex; flex-direction: column; min-width: 0; }
+.tt-chu b { font-size: 17px; }
+.tt-chu small { color: var(--mau-chu-phu); font-size: 13px; }
+.tt-thanh { display: flex; gap: 8px; margin: 0 0 12px; flex-wrap: wrap; }
+.tt-thanh .tt-nut { flex: 1 1 0; min-width: 0; min-height: 48px; padding: 8px 6px; justify-content: center; gap: 6px; border-radius: 14px; }
+.tt-thanh .tt-bt { font-size: 16px; width: auto; }
+.tt-thanh .tt-chu b { font-size: 15px; white-space: nowrap; }
+.tt-bang { display: flex; gap: 4px; flex-wrap: nowrap; }
+.nut-bang { min-height: 32px; padding: 2px 10px; white-space: nowrap; }
+.cot-thaotac { white-space: nowrap; }
+.bang-viec th.cot-thaotac, .bang-viec td.cot-thaotac { position: sticky; right: 0; z-index: 2; background: var(--mau-the, #fff); box-shadow: -6px 0 8px -8px rgba(15, 23, 42, .25); padding-left: 8px; }

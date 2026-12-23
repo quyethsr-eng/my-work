@@ -250,6 +250,7 @@
       h('span', { class: 'dv-phu phu nho' }, meta.join(' · '), ' ', huyHieu(t, opt.hn)));
     if (opt.moPane) lk.addEventListener('click', function (e) { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); opt.moPane(t); });
     var li = h('li', { class: 'dong-viec' + (xong || t.trangThai === 'huy_bo' ? ' da-xong' : '') }, nut, lk);
+    if (MW.thaoTac) li.appendChild(MW.thaoTac.nutDong(t, opt.khiXong || function () { ui.lamMoi(); }));   // v1.3.3
     if (opt.hienDoi) {
       li.appendChild(h('div', { class: 'dv-doi' },
         h('button', { type: 'button', class: 'nut nut-nho', text: 'Dời hôm nay', onclick: function () { doiHanNhanh(t, opt.hn, opt.khiXong); } }),
@@ -584,6 +585,7 @@
         else th.textContent = c[1];
         tr.appendChild(th);
       });
+      tr.appendChild(h('th', { class: 'cot-thaotac', text: 'Thao tác' }));
       tb.appendChild(h('thead', null, tr));
       var body = h('tbody');
       kq.forEach(function (t) {
@@ -598,7 +600,8 @@
           h('td', { class: 'cot-uutien' }, MW.danhMuc.huyHieu('uuTien', t.uuTien)),
           h('td', { class: 'cot-trangthai' }, huyHieu(t, d.hn).length ? huyHieu(t, d.hn).slice(0, 1) : MW.danhMuc.huyHieu('trangThai', t.trangThai),
             laQuaHan(t, d.hn) ? h('span', { class: 'phu nho', text: ' ' + MW.danhMuc.ten('trangThai', t.trangThai) }) : null),
-          h('td', { class: 'cot-tiendo', text: t.tienDo + '%' + (t.viecCon && t.viecCon.length ? ' · ' + MW.viecCon.chu(t.viecCon) : '') }));
+          h('td', { class: 'cot-tiendo', text: t.tienDo + '%' + (t.viecCon && t.viecCon.length ? ' · ' + MW.viecCon.chu(t.viecCon) : '') }),
+          h('td', { class: 'cot-thaotac' }, MW.thaoTac ? MW.thaoTac.nutBang(t, opt.khiXong) : null));
         body.appendChild(r);
       });
       tb.appendChild(body);
@@ -710,6 +713,7 @@
         { quayLai: opt.nhung ? null : 'cong-viec', nut: opt.nhung ? [h('button', { type: 'button', class: 'nut nut-vuong', 'aria-label': 'Đóng', text: '✕', onclick: function () { huyPane(); } }), nutLuu] : [nutLuu] });
       vung.appendChild(tdForm);
 
+      if (!moi && MW.thaoTac) vung.appendChild(MW.thaoTac.thanh(t, function () { if (opt.khiXong) opt.khiXong(); else ui.lamMoi(); }));   // v1.3.3
       var form = h('form', { class: 'the form-viec', novalidate: 'novalidate' });
       form.addEventListener('submit', function (e) { e.preventDefault(); luuViec(); });
       form.appendChild(ui.truong('Tên việc', oTen, { batBuoc: true }));
@@ -910,7 +914,7 @@
     dangMo: dangMo, laDong: laDong, laQuaHan: laQuaHan, laTamHoanQuaHan: laTamHoanQuaHan, phanKhoi: phanKhoi, soSanhHan: soSanhHan,
     chuanHoa: chuanHoa, tai: tai, taoViec: taoViec, suaViec: suaViec, datHoanThanh: datHoanThanh, moLai: moLai, doiHan: doiHan,
     xoaMem: xoaMem, khoiPhuc: khoiPhuc, xoaHan: xoaHan, lichSu: lichSu, themNhanh: themNhanh, taoNhom: taoNhom,
-    dongViec: dongViec, tenNhom: tenNhom, huyHieu: huyHieu, maCV: maCV, moTaLs: moTaLs
+    dongViec: dongViec, chonNgay: chonNgay, tenNhom: tenNhom, huyHieu: huyHieu, maCV: maCV, moTaLs: moTaLs
   };
 
   ui.dangKy({ id: 'cong-viec', ten: 'Công việc', bieuTuong: '☑', vung: 'chinh', thuTu: 20, ve: veCongViec });

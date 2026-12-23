@@ -163,6 +163,10 @@
     var dong = function () { if (t.parentNode) t.parentNode.removeChild(t); };
     if (loai === 'loi') t.appendChild(h('button', { type: 'button', class: 'toast-dong', 'aria-label': 'Đóng thông báo', onclick: dong, text: '✕' }));
     else setTimeout(dong, (tuyChon && tuyChon.ms) || 3500);       // lỗi thì giữ đến khi đóng
+    if (tuyChon && tuyChon.hanhDong) {                            // v1.3.3: nút hành động (vd. Hoàn tác)
+      t.appendChild(h('button', { type: 'button', class: 'toast-hd', text: tuyChon.hanhDong.ten,
+        onclick: function () { dong(); tuyChon.hanhDong.khiBam(); } }));
+    }
     goc.appendChild(t);
     return dong;
   }
