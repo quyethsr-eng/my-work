@@ -188,7 +188,8 @@
   }
   document.addEventListener('visibilitychange', quayLai);
   window.addEventListener('focus', quayLai);
-  setInterval(function () { if (document.visibilityState !== 'hidden') MW.bus.emit('nhip60'); }, 60000);
+  // Đang hiện: nhịp 'nhip60' (cập nhật màn hình + kiểm nhắc). Đang ẩn: chỉ nhịp 'nhipNen' (chỉ kiểm nhắc để phát thông báo hệ thống, nếu người dùng đã bật).
+  setInterval(function () { MW.bus.emit(document.visibilityState === 'hidden' ? 'nhipNen' : 'nhip60'); }, 60000);
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', khoiDong); else khoiDong();
 })();

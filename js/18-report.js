@@ -78,6 +78,11 @@
     if (dangMo(t) && g < hn) return 'tre';
     return '';
   }
+  // Việc thuộc kỳ (cùng quy tắc với tinh): dùng cho Xuất CSV
+  function viecTrongKy(viec, ky) {
+    return viec.filter(function (t) { if (t.daXoa === 1) return false; var ng = ngayThuoc(t); return !!ng && ng >= ky.tu && ng <= ky.den; })
+      .sort(function (a, b) { var x = hanGocCua(a), y = hanGocCua(b); return x < y ? -1 : x > y ? 1 : (a.ma < b.ma ? -1 : 1); });
+  }
   function tinh(viec, ky, hn, nhomMap) {
     var r = { tong: 0, xong: 0, huy: 0, hoan: 0, khongHan: 0, dung: 0, tre: 0, tiLe: null,
       theoTT: {}, theoUT: {}, theoNhom: [], moc: [], treDs: [] };
@@ -287,7 +292,15 @@
   function veBaoCao(vung) {
     var hn0 = MW.homNayISO();
     if (!tt.neo) tt.neo = hn0;
-    vung.appendChild(ui.tieuDe('Báo cáo', { quayLai: 'them' }));
+    var nutXuat = h('button', { type: 'button', class: 'nut', id: 'bc-xuat-csv', text: 'Xuất CSV', onclick: function () {
+      if (!du || !MW.xuat) return;
+      var ky = khoangKy(tt.loai, tt.neo), hn = du.hn;
+      nutXuat.disabled = true;
+      Promise.resolve().then(function () { return MW.xuat.xuatViecKy(viecTrongKy(du.viec, ky), du.nhomMap, ky, function (t) { return phanLoai(t, hn); }); })
+        .catch(function (e) { ui.toast(MW.loiChu(e, 'Xuất CSV'), { loai: 'loi' }); })
+        .then(function () { nutXuat.disabled = false; });
+    } });
+    vung.appendChild(ui.tieuDe('Báo cáo', { quayLai: 'them', nut: MW.xuat ? [nutXuat] : null }));
     var hopKy = h('div', { class: 'bc-dieu' });
     var hopNoi = h('div', { class: 'bc-noi' });
     vung.appendChild(hopKy); vung.appendChild(hopNoi);
@@ -329,7 +342,7 @@
     });
   }
 
-  MW.baoCao = { khoangKy: khoangKy, doiKy: doiKy, tinh: tinh, phanLoai: phanLoai, tuanSo: tuanSo };
+  MW.baoCao = { khoangKy: khoangKy, doiKy: doiKy, viecTrongKy: viecTrongKy, tinh: tinh, phanLoai: phanLoai, tuanSo: tuanSo };
 
   ui.dangKy({ id: 'bao-cao', ten: 'Báo cáo', bieuTuong: '▤', vung: 'them', thuTu: 12, moTa: 'Số liệu và biểu đồ theo ngày, tuần, tháng, năm', ve: veBaoCao });
 })();

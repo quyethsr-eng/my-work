@@ -115,6 +115,53 @@
     });
   }
 
+  /* ---------- Thông báo hệ thống (v1.1, kiểu "chạy nền") ----------
+     Chỉ phát khi: công tắc bật + đã cấp quyền + ứng dụng đang ẩn + tab này vừa ghi khóa mốc mới.
+     Gộp một thông báo mỗi lần; tag cố định để hệ thống không hiện hai lần. Không bảo đảm đúng giờ. */
+  var TAG_TB = 'mywork_nhac';
+  var tieuDeMoi = [];
+  function hoTroTB() { return typeof window.Notification === 'function' && !!navigator.serviceWorker && window.isSecureContext !== false; }
+  function quyenTB() { return hoTroTB() ? window.Notification.permission : 'khong-ho-tro'; }      // default | granted | denied | khong-ho-tro
+  function dangBatTB() { var c = MW.caiDat.get('thongBaoTrinhDuyet'); return !!(c && c.bat); }
+  function sanSangTB() { return hoTroTB() && dangBatTB() && window.Notification.permission === 'granted'; }
+  function layDangKy() {
+    return navigator.serviceWorker.getRegistration().then(function (r) {
+      if (!r) throw new Error('Chế độ nền chưa sẵn sàng. Hãy mở ứng dụng qua địa chỉ https của MY WORK rồi thử lại.');
+      return r;
+    });
+  }
+  // Xin quyền: CHỈ gọi trong thao tác bấm nút (iPhone, Safari yêu cầu như vậy)
+  function xinQuyenTB() {
+    if (!hoTroTB()) return Promise.resolve('khong-ho-tro');
+    return new Promise(function (ok) {
+      var r;
+      try { r = window.Notification.requestPermission(ok); } catch (_) { ok(window.Notification.permission); return; }
+      if (r && typeof r.then === 'function') r.then(ok, function () { ok(window.Notification.permission); });
+    });
+  }
+  function hienTB(tieuDe, noiDung, tag) {
+    return layDangKy().then(function (r) {
+      return r.showNotification(tieuDe, { body: noiDung, tag: tag, renotify: true, lang: 'vi', icon: 'icons/icon-192.png', data: { href: '#/thong-bao' } });
+    });
+  }
+  function phatHeThong(dsTieuDe) {
+    if (!dsTieuDe.length || !sanSangTB() || document.visibilityState !== 'hidden') return Promise.resolve(false);
+    var n = dsTieuDe.length;
+    var nd = dsTieuDe.slice(0, 3).join('\n') + (n > 3 ? '\n… và ' + (n - 3) + ' nhắc khác' : '');
+    return hienTB('MY WORK: có ' + n + ' nhắc mới', nd, TAG_TB).then(function () { return true; }, function (e) { console.warn('[MY WORK] thông báo hệ thống', e); return false; });
+  }
+  function guiThuTB() {
+    if (quyenTB() !== 'granted') return Promise.reject(new Error('Chưa được cấp quyền thông báo.'));
+    return hienTB('MY WORK: thông báo thử', 'Nếu bạn thấy dòng này, thông báo hệ thống đang hoạt động. Thông báo thật chỉ gửi khi ứng dụng đang ẩn.', TAG_TB + '_thu');
+  }
+  // Bấm vào thông báo: sw.js nhắn về để mở đúng màn hình
+  if (navigator.serviceWorker) {
+    navigator.serviceWorker.addEventListener('message', function (e) {
+      var d = e.data;
+      if (d && d.loai === 'MO_MAN_HINH' && typeof d.href === 'string' && /^#\/[a-z0-9\-\/%]*$/i.test(d.href)) location.hash = d.href;
+    });
+  }
+
   var dang = null;
   function kiemTra() {
     if (dang) return dang;
@@ -136,6 +183,7 @@
             if (!muon[nhom] || m.gioMoc > muon[nhom]) muon[nhom] = m.gioMoc;
           });
           var moi = 0;
+          tieuDeMoi = [];
           return MW.db.giaoDich(['reminders', 'notifications'], 'readwrite', function (s) {
             var p = Promise.resolve();
             moc.forEach(function (m) {
@@ -144,7 +192,7 @@
                 var som = m.gioMoc < muon[m.loaiDoiTuong + '|' + m.doiTuongId + '|' + m.ngayMoc + '|' + m.kieu];
                 return themKhoa(s.reminders, { khoa: m.khoa, luc: luc, boQua: som ? 1 : 0 }).then(function (duoc) {
                   if (!duoc || som) return null;
-                  moi++;
+                  moi++; tieuDeMoi.push(m.tieuDe);
                   return MW.db.yc(s.notifications.add({
                     id: MW.taoId(), tieuDe: m.tieuDe, noiDung: m.noiDung, loaiDoiTuong: m.loaiDoiTuong, doiTuongId: m.doiTuongId,
                     loaiNhac: m.loaiNhac, khoa: m.khoa, ngayMoc: m.ngayMoc, gioMoc: m.gioMoc, href: m.href, luc: luc, daDoc: 0
@@ -160,6 +208,7 @@
       if (n > 0) {
         ui.toast('Có ' + n + ' nhắc mới. Bấm chuông để xem.', { ms: 6000 });
         MW.bus.emit('thongBaoMoi', n);
+        phatHeThong(tieuDeMoi.slice());
       }
       return capNhatChuong().then(function () { return n; });
     }, function (e) {
@@ -273,10 +322,12 @@
   MW.bus.on('moApp', function () { dungChuong(); kiemTra(); });
   MW.bus.on('quayLai', function () { kiemTra(); });
   MW.bus.on('nhip60', function () { kiemTra(); });
+  MW.bus.on('nhipNen', function () { if (sanSangTB()) kiemTra(); });      // đang ẩn: chỉ kiểm nhắc khi đã bật thông báo hệ thống
   MW.bus.on('caiDatDoi', function () { kiemTra(); });
   MW.bus.on('lamMoiDuLieu', function () { capNhatChuong(); });
 
   ui.dangKy({ id: 'thong-bao', ten: 'Thông báo', bieuTuong: '🔔', vung: 'them', thuTu: 10, moTa: 'Các nhắc đã đến', ve: veThongBao });
 
+  MW.thongBaoHT = { hoTro: hoTroTB, quyen: quyenTB, dangBat: dangBatTB, sanSang: sanSangTB, xinQuyen: xinQuyenTB, guiThu: guiThuTB, phat: phatHeThong, TAG: TAG_TB };
   MW.nhac = { tinhMoc: tinhMoc, kiemTra: kiemTra, capNhatChuong: capNhatChuong, CUA_SO_NGAY: CUA_SO_NGAY, TEN_LOAI: TEN_LOAI };
 })();

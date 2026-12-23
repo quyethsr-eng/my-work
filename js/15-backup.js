@@ -92,7 +92,7 @@
   // true = đã giao tệp cho người dùng (chia sẻ/tải xuống); false = người dùng hủy
   function giaoTep(f) {
     var file = null;
-    try { file = new File([f.blob], f.ten, { type: 'application/json' }); } catch (_) { file = null; }
+    try { file = new File([f.blob], f.ten, { type: f.loai || 'application/json' }); } catch (_) { file = null; }
     var duocChiaSe = file && laChamIOS() && navigator.share && navigator.canShare && navigator.canShare({ files: [file] });
     if (!duocChiaSe) return Promise.resolve(taiXuong(f.ten, f.blob));
     return navigator.share({ files: [file], title: f.ten }).then(function () { return true; }, function (e) {
@@ -100,7 +100,7 @@
       if (e && e.name === 'NotAllowedError') {
         // Hết "lượt chạm" sau khi gom dữ liệu: hỏi lại để có một lần chạm mới
         var p = null;
-        return ui.hop({ tieuDe: 'Tệp sao lưu đã sẵn sàng', noiDung: 'Bấm "Lưu tệp" để chọn nơi lưu (ví dụ Lưu vào Tệp).',
+        return ui.hop({ tieuDe: (f.nhanTep || 'Tệp sao lưu') + ' đã sẵn sàng', noiDung: 'Bấm "Lưu tệp" để chọn nơi lưu (ví dụ Lưu vào Tệp).',
           nut: [{ ma: 'huy', ten: 'Hủy' }, { ma: 'luu', ten: 'Lưu tệp', loai: 'chinh' }],
           kiem: function (ma) { if (ma === 'luu') p = navigator.share({ files: [file], title: f.ten }); return true; } })
           .then(function (ma) {
@@ -471,5 +471,5 @@
 
   ui.dangKy({ id: 'sao-luu', ten: 'Sao lưu – phục hồi', bieuTuong: '⇅', vung: 'them', thuTu: 30, moTa: 'Xuất, nhập tệp sao lưu JSON; chuyển sang máy khác', ve: veSaoLuu });
 
-  MW.saoLuu = { taoTep: taoTep, xuat: xuat, kiemTraTep: kiemTraTep, lapKeHoach: lapKeHoach, tongKiemCua: tongKiemCua, gom: gom };
+  MW.saoLuu = { giaoTep: giaoTep, taoTep: taoTep, xuat: xuat, kiemTraTep: kiemTraTep, lapKeHoach: lapKeHoach, tongKiemCua: tongKiemCua, gom: gom };
 })();

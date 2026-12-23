@@ -196,6 +196,47 @@
       } }).then(function (ma) { return ma === 'xoa'; });
   }
 
+  /* ---------- Thông báo trình duyệt (v1.1) ---------- */
+  function veThongBaoTrinhDuyet(hop) {
+    var TB = MW.thongBaoHT;
+    function ve() {
+      MW.xoaCon(hop);
+      var q = TB.quyen();
+      if (q === 'khong-ho-tro') {
+        hop.appendChild(h('p', { id: 'tb-trang-thai', text: 'Trạng thái: Không hỗ trợ' }));
+        hop.appendChild(h('p', { class: 'phu nho', text: 'Trình duyệt này không hỗ trợ thông báo hệ thống cho MY WORK (iPhone chỉ hỗ trợ khi đã cài lên màn hình chính, iOS 16.4 trở lên). Nhắc vẫn hiện trong ứng dụng khi đang mở. Dùng Xuất ra ngoài → Lịch (.ics) để Lịch iPhone tự báo.' }));
+        return;
+      }
+      var bat = TB.dangBat();
+      var nhan = q === 'granted' ? 'Đã cho phép' : q === 'denied' ? 'Bị chặn' : 'Chưa cấp quyền';
+      hop.appendChild(h('p', { id: 'tb-trang-thai', text: 'Trạng thái: ' + nhan + (q === 'granted' ? (bat ? ' · đang bật' : ' · đang tắt') : '') }));
+      if (q === 'denied') {
+        hop.appendChild(h('p', { class: 'canh-bao', text: 'Trình duyệt đang chặn thông báo của MY WORK. Để bật lại: bấm biểu tượng ổ khóa cạnh thanh địa chỉ → Thông báo → Cho phép (trên iPhone: Cài đặt → Thông báo → MY WORK), rồi quay lại đây.' }));
+      } else {
+        var nutBat = h('button', { type: 'button', class: 'nut nut-chinh', id: 'tb-bat', text: q === 'granted' ? (bat ? 'Đã bật' : 'Bật thông báo') : 'Bật thông báo', disabled: q === 'granted' && bat, onclick: function () {
+          // Xin quyền ngay trong thao tác bấm nút (không hỏi lúc mở trang)
+          TB.xinQuyen().then(function (kq) {
+            if (kq === 'granted') return MW.caiDat.set('thongBaoTrinhDuyet', { bat: true }).then(function () { ui.toast('Đã bật thông báo hệ thống'); MW.bus.emit('caiDatDoi', 'thongBaoTrinhDuyet'); });
+            ui.toast(kq === 'denied' ? 'Trình duyệt đã chặn thông báo.' : 'Chưa được cấp quyền thông báo.');
+          }).catch(function (e) { ui.toast(MW.loiChu(e, 'Bật thông báo'), { loai: 'loi' }); }).then(ve);
+        } });
+        hop.appendChild(h('div', { class: 'hang-nut' }, nutBat));
+        if (q === 'granted') {
+          hop.appendChild(oBat('Gửi thông báo khi ứng dụng ở nền', bat, function (b) {
+            MW.caiDat.set('thongBaoTrinhDuyet', { bat: b }).then(function () { ui.toast(b ? 'Đã bật' : 'Đã tắt'); MW.bus.emit('caiDatDoi', 'thongBaoTrinhDuyet'); })
+              .catch(function (e) { ui.toast(MW.loiChu(e, 'Lưu cài đặt'), { loai: 'loi' }); }).then(ve);
+          }));
+          hop.appendChild(h('div', { class: 'hang-nut' }, h('button', { type: 'button', class: 'nut', id: 'tb-gui-thu', text: 'Gửi thử', onclick: function () {
+            TB.guiThu().then(function () { ui.toast('Đã gửi thử. Nếu không thấy, kiểm tra cài đặt thông báo của trình duyệt.'); })
+              .catch(function (e) { ui.toast(MW.loiChu(e, 'Gửi thử'), { loai: 'loi' }); });
+          } })));
+        }
+      }
+      hop.appendChild(h('p', { class: 'phu nho', text: 'Chỉ gửi khi ứng dụng còn chạy nhưng đang ẩn (tab nền, cửa sổ thu nhỏ); khi đang xem thì chỉ có thông báo trong ứng dụng. Gộp thành một thông báo mỗi lần. Không bảo đảm đúng giờ, và không nhắc được khi đã đóng hẳn ứng dụng; dùng Xuất ra ngoài → Lịch (.ics) để iPhone tự báo.' }));
+    }
+    ve();
+  }
+
   /* ---------- Màn hình Cài đặt ---------- */
   function veCaiDat(vung) {
     vung.appendChild(ui.tieuDe('Cài đặt', { quayLai: 'them' }));
@@ -251,6 +292,14 @@
       tN.appendChild(ui.truong('Việc "sắp đến hạn" tính trong (ngày)', oSo('cd-nguong', MW.caiDat.get('nguongSapDenHan'), 1, 30, function (v) { luu('nguongSapDenHan', v); })));
       tN.appendChild(ui.truong('Nhắc sao lưu sau (ngày chưa sao lưu)', oSo('cd-saoluu', MW.caiDat.get('nhacSaoLuuSauNgay'), 1, 90, function (v) { luu('nhacSaoLuuSauNgay', v); })));
       goc.appendChild(tN);
+
+      /* Thông báo trình duyệt (v1.1) */
+      if (MW.thongBaoHT) {
+        var tTB = the('Thông báo trình duyệt');
+        var hopTB = h('div', { id: 'tb-hop' });
+        tTB.appendChild(hopTB); goc.appendChild(tTB);
+        veThongBaoTrinhDuyet(hopTB);
+      }
 
       /* Dữ liệu */
       var tD = the('Dữ liệu trên thiết bị này', 'Dữ liệu chỉ nằm trên thiết bị đang dùng; không có máy chủ hay đồng bộ. Chuyển sang máy khác bằng tệp sao lưu.');
@@ -320,9 +369,15 @@
       'Gỡ ứng dụng hoặc xóa dữ liệu duyệt web của trang sẽ làm mất dữ liệu. Khi mở trong Safari thường, trình duyệt có thể tự dọn dữ liệu của trang không dùng trong thời gian dài. Không có bảo đảm tuyệt đối, hãy sao lưu định kỳ.',
       'MY WORK dùng chung tên miền với phần mềm khác của bạn (ví dụ MY MONEY). Dữ liệu của hai phần mềm được tách riêng, nhưng nếu bạn xóa toàn bộ dữ liệu trang trong cài đặt trình duyệt thì cả hai cùng mất.'])));
     goc.appendChild(muc('Nhắc việc hoạt động thế nào', dsu([
-      'Khi đang mở ứng dụng: nhắc hiện trong ứng dụng (chuông, thông báo). Đây là kiểu duy nhất của phiên bản này.',
-      'Ứng dụng chạy nền: iPhone thường tạm dừng ứng dụng nền nên không hứa nhắc đúng giờ. Mở lại ứng dụng sẽ có tóm tắt các nhắc đã đến.',
-      'Ứng dụng đã đóng: không nhắc được (cần máy chủ đẩy thông báo, MY WORK không dùng).'])));
+      'Đang mở ứng dụng: nhắc hiện trong ứng dụng (toast và chuông).',
+      'Ứng dụng chạy nền (còn sống nhưng đang ẩn): nếu bạn bật ở Cài đặt → Thông báo trình duyệt và đã cấp quyền, ứng dụng gửi MỘT thông báo hệ thống gộp ("Có N nhắc mới"); bấm vào thông báo để mở màn Thông báo. Trình duyệt có thể làm chậm bộ đếm giờ, iPhone thường tạm dừng ứng dụng ngay khi bạn rời đi, nên KHÔNG bảo đảm đúng giờ. Mở lại ứng dụng sẽ có tóm tắt các nhắc đã đến.',
+      'Ứng dụng đã đóng: không nhắc được (cần máy chủ đẩy thông báo, MY WORK không dùng). Muốn iPhone tự báo, xuất lịch .ics rồi nhập vào ứng dụng Lịch (mục Xuất ra ngoài).'])));
+    goc.appendChild(muc('Xuất CSV và lịch .ics', dsu([
+      'Vào: Thêm → Xuất ra ngoài. CSV cho danh sách việc, sự kiện, ngày đáng nhớ; mở bằng Excel (dấu phân cách mặc định là ; đổi sang , được ngay trong màn hình đó).',
+      'Xuất đúng danh sách đang lọc: Công việc → Xuất CSV. Xuất việc của một kỳ: Báo cáo → Xuất CSV.',
+      'Ô bắt đầu bằng = + - @ được thêm dấu \' phía trước để Excel không chạy thành công thức. Việc trong Thùng rác không được xuất.',
+      'Lịch .ics gồm sự kiện và hạn của việc chưa xong, kèm chuông báo theo "nhắc trước". Ngày đáng nhớ không đưa vào. Đưa vào Lịch iPhone: Lưu vào Tệp, mở tệp .ics, bấm "Thêm tất cả"; nhập lại cùng tệp không nhân đôi.',
+      'Xuất một chiều: việc đã xong hoặc đã xóa trong MY WORK không tự mất khỏi Lịch iPhone.'])));
     goc.appendChild(muc('Báo cáo', dsu([
       'Vào: Thêm → Báo cáo. Chọn kỳ Ngày, Tuần, Tháng hoặc Năm; bấm ‹ › để đổi kỳ, Nay để về kỳ hiện tại. Xem báo cáo không ghi gì vào dữ liệu.',
       'Việc thuộc kỳ theo hạn gốc (hạn lúc đặt đầu tiên), nên dời hạn không làm việc trễ biến mất khỏi kỳ cũ. Việc không có hạn thì theo ngày tạo.',

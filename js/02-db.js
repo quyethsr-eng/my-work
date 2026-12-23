@@ -150,9 +150,11 @@
     phienBanDuLieu: CFG.PHIEN_BAN_DU_LIEU,
     saoLuuGanNhat: null,               // của thiết bị, không nằm trong tệp sao lưu
     nhacSaoLuuSauNgay: 7,
-    daXemHuongDanCai: false            // của thiết bị, không nằm trong tệp sao lưu
+    daXemHuongDanCai: false,           // của thiết bị, không nằm trong tệp sao lưu
+    thongBaoTrinhDuyet: { bat: false }, // v1.1: của thiết bị (quyền trình duyệt từng máy), không nằm trong tệp sao lưu
+    dauCsv: ';'                        // v1.1: dấu phân cách CSV (Excel tiếng Việt dùng ;)
   };
-  var KHOA_THIET_BI = ['saoLuuGanNhat', 'daXemHuongDanCai'];
+  var KHOA_THIET_BI = ['saoLuuGanNhat', 'daXemHuongDanCai', 'thongBaoTrinhDuyet'];
   var bo = {};
 
   var caiDat = {

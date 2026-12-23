@@ -592,3 +592,13 @@ h1 { font-size: 22px; }
 .ln-sk strong { overflow-wrap: anywhere; }
 .ln-sk .nho { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ln-bay-gio { position: absolute; left: -50px; right: 0; border-top: 2px solid #dc2626; }
+
+/* ===== v1.1 luồng 4: xuất ra ngoài, thông báo trình duyệt ===== */
+.xuat-dong { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--mau-vien, #e2e8f0); }
+.xuat-dong .xuat-nd { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.xuat-dong .nut { min-height: 44px; min-width: 72px; }
+.cv-hang-dem { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 8px; }
+.cv-hang-dem .cv-dem { margin: 0; }
+.cv-hang-dem .nut { min-height: 44px; }
+.hang-nut { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.hang-nut .nut { min-height: 44px; }

@@ -353,6 +353,15 @@
     var kenNgoai = 0;
     var hopChip = h('div', { class: 'cv-chip' });
     var dem = h('p', { class: 'phu nho cv-dem', 'aria-live': 'polite' });
+    var dsXuat = [];                                        // danh sách đang hiển thị (đã lọc, đã sắp xếp) cho nút Xuất CSV
+    var nutXuat = h('button', { type: 'button', class: 'nut nut-nho', id: 'cv-xuat-csv', text: 'Xuất CSV', onclick: function () {
+      if (!d || !dsXuat.length || !MW.xuat) return;
+      nutXuat.disabled = true;
+      Promise.resolve().then(function () { return MW.xuat.xuatViec(dsXuat.slice(), d.nhomMap); })
+        .catch(function (e) { ui.toast(MW.loiChu(e, 'Xuất CSV'), { loai: 'loi' }); })
+        .then(function () { nutXuat.disabled = false; });
+    } });
+    var hangDem = h('div', { class: 'cv-hang-dem' }, dem, MW.xuat ? nutXuat : null);
     var hopPane = h('aside', { class: 'cv-pane', hidden: true, 'aria-label': 'Chi tiết việc' });
     var panelLoc = h('div', { class: 'cv-loc the' });
     var nutLoc = h('button', { type: 'button', class: 'nut', onclick: moTo });
@@ -370,7 +379,7 @@
     vung.appendChild(thanh);
     var khung = h('div', { class: 'cv-khung' + (mayTinh ? ' cv-may' : '') });
     if (mayTinh) { khung.appendChild(panelLoc); }
-    var giua = h('div', { class: 'cv-giua' }, hopChip, dem, hopDs, hopNgoai);
+    var giua = h('div', { class: 'cv-giua' }, hopChip, hangDem, hopDs, hopNgoai);
     khung.appendChild(giua);
     khung.appendChild(hopPane);
     vung.appendChild(khung);
@@ -457,6 +466,8 @@
       veChip();
       var tatCa = d.viec;
       MW.xoaCon(hopDs);
+      dsXuat = [];
+      nutXuat.disabled = true;
       if (!tatCa.length) {
         dem.textContent = '';
         hopDs.appendChild(ui.trangThaiTrong('Chưa có việc nào', 'Bấm dấu + để thêm việc đầu tiên. Chỉ cần gõ tên việc.'));
@@ -464,6 +475,7 @@
       }
       var kq = sapXepViec(locViec(tatCa, loc, d.nhomMap), loc);
       dem.textContent = 'Hiển thị ' + kq.length + ' / ' + tatCa.length + ' việc';
+      dsXuat = kq; nutXuat.disabled = !kq.length;
       if (!kq.length) {
         hopDs.appendChild(ui.trangThaiTrong('Không có việc nào khớp', 'Thử bớt từ khóa hoặc bỏ bớt điều kiện lọc.',
           h('button', { type: 'button', class: 'nut', text: 'Xóa lọc và tìm kiếm', onclick: function () { xoaLoc(); loc.tim = ''; tim.value = ''; veDs(); if (mayTinh) veLocMay(); } })));
