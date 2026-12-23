@@ -139,6 +139,7 @@
       document.getElementById('nutCapNhat').addEventListener('click', capNhat);
       dangKySW();
       daiIOS();
+      if (MW.giongNoi) MW.giongNoi.khoiTao();
       MW.bus.emit('moApp');
     }).catch(function (e) {
       console.error('[MY WORK] khởi động', e);

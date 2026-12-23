@@ -179,7 +179,7 @@
 
   function xacNhanXoaTatCa(tk) {
     var tong = 0; Object.keys(tk).forEach(function (k) { if (k !== 'settings') tong += tk[k]; });
-    var o = h('input', { type: 'text', class: 'o-nhap', autocomplete: 'off', 'aria-label': 'Gõ XOA để xác nhận', placeholder: 'Gõ XOA' });
+    var o = h('input', { type: 'text', class: 'o-nhap', autocomplete: 'off', 'aria-label': 'Gõ XOA để xác nhận', 'data-khong-gn': '1', placeholder: 'Gõ XOA' });
     var ds = h('ul', { class: 'ds-dem' });
     KHO_HIEN.forEach(function (k) { if (tk[k]) ds.appendChild(h('li', { text: TEN_KHO[k] + ': ' + MW.soHienThi(tk[k]) })); });
     var nd = h('div', null,
@@ -297,6 +297,13 @@
       tN.appendChild(ui.truong('Việc "sắp đến hạn" tính trong (ngày)', oSo('cd-nguong', MW.caiDat.get('nguongSapDenHan'), 1, 30, function (v) { luu('nguongSapDenHan', v); })));
       tN.appendChild(ui.truong('Nhắc sao lưu sau (ngày chưa sao lưu)', oSo('cd-saoluu', MW.caiDat.get('nhacSaoLuuSauNgay'), 1, 90, function (v) { luu('nhacSaoLuuSauNgay', v); })));
       goc.appendChild(tN);
+
+      /* Nhập bằng giọng nói (v1.4) */
+      if (MW.giongNoi) {
+        var tGN = the('Nhập bằng giọng nói');
+        var hopGN = h('div', { id: 'gn-hop' }); tGN.appendChild(hopGN); goc.appendChild(tGN);
+        MW.giongNoi.veCaiDat(hopGN);
+      }
 
       /* Thông báo trình duyệt (v1.1) */
       if (MW.thongBaoHT) {
