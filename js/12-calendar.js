@@ -210,7 +210,7 @@
       var oLoai = h('select', { class: 'o-nhap', id: khoa + '-loai' });
       MW.LOAI_SU_KIEN.forEach(function (x) { oLoai.appendChild(h('option', { value: x.ma, text: x.ten, selected: x.ma === e.loai })); });
       var ngBd = MW.oNgay(khoa + '-bd', moi ? ngayMd : e.ngayBatDau);
-      var ngKt = MW.oNgay(khoa + '-kt', moi || e.ngayKetThuc === e.ngayBatDau ? '' : e.ngayKetThuc);
+      var ngKt = MW.oNgay(khoa + '-kt', moi || e.ngayKetThuc === e.ngayBatDau ? '' : e.ngayKetThuc, { goiY: function () { return ngBd.lay() || ''; } });
       var cbCa = h('input', { type: 'checkbox', id: khoa + '-ca', checked: e.canNgay });
       var oG1 = h('input', { type: 'time', class: 'o-nhap', id: khoa + '-g1', value: e.gioBatDau || '' });
       var oG2 = h('input', { type: 'time', class: 'o-nhap', id: khoa + '-g2', value: e.gioKetThuc || '' });
@@ -498,7 +498,7 @@
 
     /* ---- Thanh chuyển kỳ dùng chung cho Tuần và Ngày: ‹ nhãn › [Nay] ---- */
     function thanhKy(nhan, truoc, sau, moTaTruoc, moTaSau, chuNay) {
-      return h('div', { class: 'lich-hang' },
+      return h('div', { class: 'lich-hang lich-ky' },
         h('button', { type: 'button', class: 'nut nut-vuong', 'data-f': 'truoc', 'aria-label': moTaTruoc, text: '‹', onclick: truoc }),
         h('h2', { class: 'lich-thang-ten', 'aria-live': 'polite', text: nhan }),
         h('button', { type: 'button', class: 'nut nut-vuong', 'data-f': 'sau', 'aria-label': moTaSau, text: '›', onclick: sau }),

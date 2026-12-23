@@ -95,7 +95,7 @@ h1 { font-size: 28px; font-weight: 800; letter-spacing: -.4px; line-height: 1.2;
 }
 .tq-nhanh { align-items: flex-start; }
 .tq-nhanh .nut-chinh { min-height: 48px; border-radius: 14px; }
-.tq-nhanh .o-nhap, #cv-tim { min-height: 48px; font-size: 15px; text-overflow: ellipsis; }
+.tq-nhanh .o-nhap, #cv-tim { min-height: 48px; text-overflow: ellipsis; }
 .cv-tim { margin-bottom: 10px; }
 
 /* Hàng công cụ ở Công việc (điện thoại) */
@@ -307,3 +307,80 @@ h1 { font-size: 28px; font-weight: 800; letter-spacing: -.4px; line-height: 1.2;
 .lich-o.khac-thang .lich-am { opacity: .4; }
 .lich-o.la-hom-nay .lich-am { font-weight: 700; }
 @media (min-width: 900px) { .lich-am { font-size: 11px; line-height: 14px; } }
+
+/* =====================================================================
+   1.2.5 – kích thước nút và ô nhập, bảng lịch chọn ngày
+   ===================================================================== */
+/* Ô nhập luôn ≥ 16px: nhỏ hơn thì iPhone tự phóng to trang khi chạm vào ô */
+.cv-cong-cu select { font-size: 16px; }
+/* Ô giờ trên iPhone có bề rộng riêng của Safari: bỏ kiểu gốc để không lấn sang ô bên cạnh */
+input[type="time"], input[type="date"] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; text-align: left; }
+input::-webkit-date-and-time-value { text-align: left; margin: 0; min-height: 1.5em; }
+.hang-hai { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.hang-hai > * { min-width: 0; }
+/* Hai ô cạnh nhau: nhãn dài ngắn khác nhau thì hai ô vẫn thẳng hàng */
+@supports (grid-template-rows: subgrid) {
+  .hang-hai > .truong { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; }
+  .hang-hai { row-gap: 0; }
+  .hang-hai > .truong > label { align-self: end; }
+}
+.o-ngay .o-nhap { min-width: 0; }
+.nut-vuong { flex: none; }
+.nut { min-width: 44px; }
+.man-tieu-de-nut { flex: none; }
+.man-tieu-de h1 { min-width: 0; overflow-wrap: anywhere; }
+/* Khoảng thở giữa ô nhập và dòng ghi chú ngay dưới */
+.truong > .o-nhap + .phu { margin-top: 6px; }
+.dong-bat { padding: 4px 0; }
+
+/* Ô chọn: mũi tên riêng, chữ dài thì hiện dấu … thay vì chui dưới mũi tên */
+select.o-nhap:not(.cv-sapxep) {
+  -webkit-appearance: none; appearance: none; padding-right: 38px; text-overflow: ellipsis; white-space: nowrap; overflow: hidden;
+  background-repeat: no-repeat; background-position: right 12px center; background-size: 18px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/* Thanh chuyển tháng / tuần / ngày */
+.lich-hang .nut { flex: none; white-space: nowrap; }
+.lich-thang-ten { min-width: 0; }
+.lich-ky .lich-thang-ten { white-space: normal; }
+@media (max-width: 899px) {
+  .lich-ky { flex-wrap: wrap; }
+  .lich-ky .lich-thang-ten { order: -1; flex: 1 0 100%; }        /* nhãn dài: đứng riêng một dòng */
+  .lich-ky .nut:not(.nut-vuong) { order: 1; flex: 1 1 0; }
+  .lich-ky .nut-vuong[data-f="sau"] { order: 2; }
+}
+@media (max-width: 380px) {
+  .lich-hang { gap: 6px; }
+  .lich-hang .nut:not(.nut-vuong) { padding: 6px 10px; }
+  .lich-thang-ten { font-size: 16px; }
+}
+.lich-o.la-hom-nay .lich-so { border-radius: 50%; }
+@media (max-width: 380px) { .nav-muc { font-size: 10.5px; padding-left: 0; padding-right: 0; } .nav-ds > li { padding-left: 1px; padding-right: 1px; } }
+
+/* Bảng lịch chọn ngày */
+.o-ngay-nut { color: #4338ca; }
+:root[data-chu-de="toi"] .o-ngay-nut { color: #a5b4fc; }
+.o-ngay .o-nhap[readonly] { cursor: pointer; }
+.hop-lich .hop { max-width: 372px; padding: 16px 16px 6px; border-radius: 22px; }
+.hop-lich .hop > h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }   /* tên hộp chỉ dành cho trình đọc màn hình */
+.cn-dau { display: flex; align-items: center; margin: 0 0 6px; }
+.cn-dau select.o-nhap {                                        /* tháng, năm: chữ đậm như tiêu đề, chạm để đổi */
+  flex: none; width: auto; min-height: 44px; padding: 6px 22px 6px 6px; border: 0; background-color: transparent; font-size: 18px; font-weight: 700;
+  background-position: right 2px center; background-size: 16px;
+}
+.cn-gian { flex: 1; }
+.cn-dau .nut { border: 0; background: transparent; box-shadow: none; color: var(--mau-chinh); font-size: 30px; font-weight: 400; line-height: 1; padding: 0 0 4px; }
+.cn-luoi { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px 0; min-height: 302px; align-content: start; }
+.cn-thu { text-align: center; font-size: 13px; font-weight: 600; color: var(--mau-chu-phu); line-height: 26px; }
+.cn-o {
+  justify-self: center; width: 100%; max-width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent;
+  color: var(--mau-chu); font: inherit; font-size: 19px; font-weight: 400; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+@media (hover: hover) { .cn-o:hover { background: rgba(99, 102, 241, .14); } }
+.cn-o.la-hom-nay { color: var(--mau-chinh); font-weight: 700; }
+.cn-o.dang-chon, .cn-o.dang-chon:hover { background: var(--mau-chinh); color: #fff; font-weight: 700; }
+.hop-lich .hop-nut { flex-wrap: nowrap; justify-content: space-between; margin: 6px -16px 0; padding: 4px 8px 0; border-top: 1px solid var(--mau-vien); }
+.hop-lich .hop-nut .nut { border: 0; background: transparent; box-shadow: none; color: var(--mau-chinh); font-size: 17px; font-weight: 400; padding: 8px 10px; white-space: nowrap; }
+.hop-lich .hop-nut .nut:last-child { font-weight: 700; }
+@media (max-width: 340px) { .cn-o { height: 38px; } .cn-luoi { min-height: 266px; } }

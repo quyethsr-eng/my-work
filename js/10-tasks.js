@@ -249,16 +249,87 @@
     return li;
   }
 
+  /* ---------- Bảng lịch chọn ngày ----------
+     Tự vẽ, không dùng bảng lịch của trình duyệt: Safari iPhone không mở được bảng đó từ một ô ẩn.
+     chonNgay(iso | '', goiY) – goiY: ngày để mở đúng tháng khi ô còn trống. Trả Promise<'yyyy-mm-dd' | '' (xóa ngày) | null (đóng, không đổi)> */
+  var LICH_NAM_DAU = 1900, LICH_NAM_CUOI = 2100;
+  function chonNgay(iso, goiY) {
+    var hn = MW.homNayISO(), con = iso || goiY || hn, y = +con.slice(0, 4), m = +con.slice(5, 7), kq = null, nutDong = null;
+    var hai = function (n) { return (n < 10 ? '0' : '') + n; };
+    var luoi = h('div', { class: 'cn-luoi' });
+    var selThang = h('select', { class: 'o-nhap', 'aria-label': 'Tháng' });
+    for (var i = 1; i <= 12; i++) selThang.appendChild(h('option', { value: String(i), text: 'Tháng ' + i }));
+    var selNam = h('select', { class: 'o-nhap', 'aria-label': 'Năm' });
+    for (var n = LICH_NAM_DAU; n <= LICH_NAM_CUOI; n++) selNam.appendChild(h('option', { value: String(n), text: String(n) }));
+    var nutTruoc = h('button', { type: 'button', class: 'nut nut-vuong', 'aria-label': 'Tháng trước', text: '‹', onclick: function () { doiThang(-1); } });
+    var nutSau = h('button', { type: 'button', class: 'nut nut-vuong', 'aria-label': 'Tháng sau', text: '›', onclick: function () { doiThang(1); } });
+    function chon(v) { kq = v; nutDong.click(); }
+    function doiThang(d) {
+      var t = y * 12 + (m - 1) + d;
+      if (t < LICH_NAM_DAU * 12 || t > LICH_NAM_CUOI * 12 + 11) return;
+      y = Math.floor(t / 12); m = t % 12 + 1; ve();
+    }
+    function ve(focusIso) {
+      selThang.value = String(m); selNam.value = String(y);
+      nutTruoc.disabled = y === LICH_NAM_DAU && m === 1; nutSau.disabled = y === LICH_NAM_CUOI && m === 12;
+      MW.xoaCon(luoi);
+      ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].forEach(function (t) { luoi.appendChild(h('span', { class: 'cn-thu', 'aria-hidden': 'true', text: t })); });
+      var trong = (new Date(y, m - 1, 1).getDay() + 6) % 7, so = new Date(y, m, 0).getDate();
+      for (var k = 0; k < trong; k++) luoi.appendChild(h('span', { 'aria-hidden': 'true' }));
+      for (var d = 1; d <= so; d++) (function (ng) {
+        luoi.appendChild(h('button', { type: 'button', 'data-ngay': ng, class: 'cn-o' + (ng === hn ? ' la-hom-nay' : '') + (ng === iso ? ' dang-chon' : ''),
+          'aria-label': MW.ngayDayDu(ng) + (ng === hn ? ', hôm nay' : ''), 'aria-pressed': ng === iso ? 'true' : 'false', text: String(+ng.slice(8, 10)), onclick: function () { chon(ng); } }));
+      })(y + '-' + hai(m) + '-' + hai(d));
+      if (focusIso) { var o = luoi.querySelector('[data-ngay="' + focusIso + '"]'); if (o) o.focus(); }
+    }
+    luoi.addEventListener('keydown', function (e) {            // phím mũi tên trên máy tính
+      var b = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key], ng = e.target.getAttribute && e.target.getAttribute('data-ngay');
+      if (!b || !ng) return;
+      e.preventDefault();
+      var moi = MW.congNgay(ng, b), nm = +moi.slice(0, 4);
+      if (nm < LICH_NAM_DAU || nm > LICH_NAM_CUOI) return;
+      y = nm; m = +moi.slice(5, 7); ve(moi);
+    });
+    selThang.addEventListener('change', function () { m = +selThang.value; ve(); });
+    selNam.addEventListener('change', function () { y = +selNam.value; ve(); });
+    if (y < LICH_NAM_DAU || y > LICH_NAM_CUOI) { y = +hn.slice(0, 4); m = +hn.slice(5, 7); }
+    ve();
+    var nd = h('div', { class: 'cn' }, h('div', { class: 'cn-dau' }, selThang, selNam, h('span', { class: 'cn-gian' }), nutTruoc, nutSau), luoi);
+    var cacNut = [{ ma: 'nay', ten: 'Hôm nay' }, { ma: 'dong', ten: 'Xong' }];
+    if (iso) cacNut.unshift({ ma: 'xoa', ten: 'Đặt lại' });
+    return ui.hop({ tieuDe: 'Chọn ngày', noiDung: nd, nut: cacNut, macDinh: 'dong',
+      khiMo: function (nut, nen) {
+        nutDong = nut.dong;
+        nen.classList.add('hop-lich');
+        nen.addEventListener('click', function (e) { if (e.target === nen) nutDong.click(); });   // chạm ra ngoài để đóng
+        setTimeout(function () { var o = luoi.querySelector('.dang-chon') || luoi.querySelector('.la-hom-nay'); if (o) o.focus(); }, 30);   // sau khi hộp thoại tự đặt tiêu điểm
+      } }).then(function (ma) { return ma === 'nay' ? hn : ma === 'xoa' ? '' : ma === 'dong' ? kq : null; });
+  }
+
   /* ---------- Ô ngày dd/mm/yyyy (có nút chọn bằng lịch) ---------- */
-  function oNgay(id, iso) {
+  // tuyChon.goiY(): trả ngày ISO để bảng lịch mở đúng tháng khi ô còn trống
+  function oNgay(id, iso, tuyChon) {
     var o = h('input', { type: 'text', class: 'o-nhap', id: id, inputmode: 'numeric', placeholder: 'dd/mm/yyyy', autocomplete: 'off', value: MW.ngayHienThi(iso) });
-    var pk = h('input', { type: 'date', class: 'an-chon-ngay', tabindex: '-1', 'aria-label': 'Chọn ngày bằng lịch', value: iso || '' });
-    pk.addEventListener('change', function () { if (!pk.value) return; o.value = MW.ngayHienThi(pk.value); o.dispatchEvent(new Event('input', { bubbles: true })); });
-    // Ô ngày trong suốt phủ đúng lên nút 📅: chạm vào là mở bảng lịch (iPhone cần chạm trực tiếp vào ô ngày)
-    var mo = function () { pk.value = MW.ngayLuu(o.value) || ''; try { if (pk.showPicker) pk.showPicker(); } catch (_) { } };
-    pk.addEventListener('pointerdown', function () { pk.value = MW.ngayLuu(o.value) || ''; });
-    pk.addEventListener('click', mo);
-    var nut = h('div', { class: 'nut nut-vuong nut-lich', 'aria-hidden': 'true' }, '📅', pk);
+    var nut = h('button', { type: 'button', class: 'nut nut-vuong o-ngay-nut', 'aria-label': 'Chọn ngày bằng lịch', 'aria-haspopup': 'dialog',
+      onclick: moLich });
+    function moLich() {
+      nut.focus();                                           // cất bàn phím đang mở; Safari không tự chuyển con trỏ vào nút khi chạm
+      chonNgay(MW.ngayLuu(o.value.trim()) || '', (tuyChon && tuyChon.goiY && tuyChon.goiY()) || '').then(function (kq) {
+        if (kq === null) return;                             // đóng, không đổi
+        o.value = kq ? MW.ngayHienThi(kq) : '';
+        o.dispatchEvent(new Event('input', { bubbles: true }));
+        o.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+    }
+    if (window.matchMedia && matchMedia('(pointer: coarse)').matches) {
+      // Điện thoại: bàn phím số của iPhone không có dấu "/", nên chạm vào ô cũng mở bảng lịch
+      o.readOnly = true;
+      o.addEventListener('click', moLich);
+    } else {
+      // Máy tính: gõ liền 23122026 tự thành 23/12/2026
+      o.addEventListener('input', function () { var m = /^(\d{2})(\d{2})(\d{4})$/.exec(o.value.trim()); if (m) o.value = m[1] + '/' + m[2] + '/' + m[3]; });
+    }
+    nut.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01"/></svg>';
     return { input: o, node: h('div', { class: 'o-ngay' }, o, nut),
       lay: function () { var v = o.value.trim(); if (!v) return ''; return MW.ngayLuu(v) || null; } };   // null = sai
   }
