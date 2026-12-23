@@ -252,11 +252,14 @@
   /* ---------- Ô ngày dd/mm/yyyy (có nút chọn bằng lịch) ---------- */
   function oNgay(id, iso) {
     var o = h('input', { type: 'text', class: 'o-nhap', id: id, inputmode: 'numeric', placeholder: 'dd/mm/yyyy', autocomplete: 'off', value: MW.ngayHienThi(iso) });
-    var pk = h('input', { type: 'date', class: 'an-chon-ngay', tabindex: '-1', 'aria-hidden': 'true', value: iso || '' });
+    var pk = h('input', { type: 'date', class: 'an-chon-ngay', tabindex: '-1', 'aria-label': 'Chọn ngày bằng lịch', value: iso || '' });
     pk.addEventListener('change', function () { if (!pk.value) return; o.value = MW.ngayHienThi(pk.value); o.dispatchEvent(new Event('input', { bubbles: true })); });
-    var nut = h('button', { type: 'button', class: 'nut nut-vuong', 'aria-label': 'Chọn ngày bằng lịch', text: '📅',
-      onclick: function () { pk.value = MW.ngayLuu(o.value) || ''; try { pk.showPicker(); } catch (_) { pk.focus(); pk.click(); } } });
-    return { input: o, node: h('div', { class: 'o-ngay' }, o, nut, pk),
+    // Ô ngày trong suốt phủ đúng lên nút 📅: chạm vào là mở bảng lịch (iPhone cần chạm trực tiếp vào ô ngày)
+    var mo = function () { pk.value = MW.ngayLuu(o.value) || ''; try { if (pk.showPicker) pk.showPicker(); } catch (_) { } };
+    pk.addEventListener('pointerdown', function () { pk.value = MW.ngayLuu(o.value) || ''; });
+    pk.addEventListener('click', mo);
+    var nut = h('div', { class: 'nut nut-vuong nut-lich', 'aria-hidden': 'true' }, '📅', pk);
+    return { input: o, node: h('div', { class: 'o-ngay' }, o, nut),
       lay: function () { var v = o.value.trim(); if (!v) return ''; return MW.ngayLuu(v) || null; } };   // null = sai
   }
   function truongNgay(nhan, ng) {
