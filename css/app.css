@@ -671,3 +671,8 @@ h1 { font-size: 22px; }
 .dk-anh { max-width: 100%; max-height: 60vh; object-fit: contain; }
 .dk-loi-ds { margin: 0; padding-left: 18px; }
 .dk-loi-ds li { margin-bottom: 6px; overflow-wrap: anywhere; }
+
+/* v1.2 luồng 4: màn Dung lượng */
+.dl-thanh { height: 10px; border-radius: 5px; background: var(--mau-chinh-nhat); overflow: hidden; margin: 6px 0 2px; }
+.dl-thanh > span { display: block; height: 100%; background: var(--mau-chinh); }
+.sl-nut .nut { min-height: 44px; }

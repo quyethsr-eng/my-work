@@ -11,7 +11,7 @@
 
   MW.CFG = Object.freeze({
     TEN: 'MY WORK',
-    PHIEN_BAN: '1.2.0',          // đồng bộ với sw.js
+    PHIEN_BAN: '1.2.1',          // đồng bộ với sw.js
     PHIEN_BAN_HIEN_THI: '1.2',
     DB_TEN: 'mywork_db',
     DB_PHIEN_BAN: 1,             // phiên bản IndexedDB (chỉ tăng khi thêm kho/chỉ mục)

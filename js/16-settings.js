@@ -306,6 +306,13 @@
         veThongBaoTrinhDuyet(hopTB);
       }
 
+      /* Dung lượng và tệp đính kèm (v1.2) */
+      if (MW.dinhKem) {
+        var tDL = the('Dung lượng và tệp đính kèm');
+        var hopDL = h('div', { id: 'dl-hop' }); tDL.appendChild(hopDL); goc.appendChild(tDL);
+        MW.dinhKem.veDungLuong(hopDL);
+      }
+
       /* Dữ liệu */
       var tD = the('Dữ liệu trên thiết bị này', 'Dữ liệu chỉ nằm trên thiết bị đang dùng; không có máy chủ hay đồng bộ. Chuyển sang máy khác bằng tệp sao lưu.');
       var hopTk = h('div', { class: 'phu', text: 'Đang đếm…' });
@@ -405,7 +412,7 @@
       'Giới hạn: 5 MB mỗi tệp, 10 tệp mỗi việc, 30 MB toàn máy (từ 20 MB có cảnh báo). Ảnh tự thu nhỏ còn tối đa 1600 px và nén JPEG trước khi lưu; app báo kích thước trước và sau.',
       'Ảnh: bấm Xem để xem ngay trong ứng dụng. Tệp khác: Chia sẻ / Lưu (iPhone: bảng chia sẻ, chọn Lưu vào Tệp; Windows: tải xuống).',
       'Xóa một tệp là xóa hẳn (không qua Thùng rác) và có ghi vào lịch sử việc. Việc vào Thùng rác thì giữ tệp; xóa hẳn việc thì tệp bị xóa theo. Việc định kỳ: lượt mới không mang tệp của lượt trước.',
-      'Lưu ý: bản thử này CHƯA đưa tệp đính kèm vào tệp sao lưu JSON (sẽ làm ở bước sau). Gỡ ứng dụng hoặc xóa dữ liệu trình duyệt sẽ mất tệp.'])));
+      'Sao lưu: tệp sao lưu JSON GỒM tệp đính kèm (tệp lớn hơn nhiều; từ khoảng 20 MB app cảnh báo và có nút "Không kèm tệp đính kèm"). Phục hồi Gộp thêm tệp mới và giữ tệp trong máy; Thay thế khôi phục đúng như trong tệp và nói rõ số tệp sẽ mất. Tệp sao lưu "không kèm" thì giữ nguyên tệp đính kèm của việc còn tồn tại. Cài đặt → Dung lượng và tệp đính kèm cho biết tổng, mức trình duyệt và tệp lớn nhất. Gỡ ứng dụng hoặc xóa dữ liệu trình duyệt sẽ mất tệp: hãy sao lưu định kỳ.'])));
     goc.appendChild(muc('Việc định kỳ (lặp lại)', dsu([
       'Tạo việc lặp: Công việc → Thêm việc → nhập Hạn → mục Chi tiết → Lặp lại. Việc vừa tạo là lượt đầu tiên.',
       'Việc mới của mỗi lượt chỉ được tạo khi đến ngày của lượt, vào lúc bạn mở ứng dụng (hoặc đang mở khi qua nửa đêm). Ứng dụng không tạo việc khi đã đóng.',

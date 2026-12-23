@@ -20,12 +20,34 @@
   function p2(n) { return (n < 10 ? '0' : '') + n; }
   function khoaCua(kho) { return KHOA_KHO[kho] || 'id'; }
 
-  /* ---------- Tổng kiểm (FNV-1a 32 bit + độ dài) ---------- */
-  function tongKiemCua(du) {
-    var s = JSON.stringify(du), x = 0x811c9dc5;
+  /* ---------- Tổng kiểm (FNV-1a 32 bit + độ dài) ----------
+     Tính THEO PHẦN, bằng đúng chuỗi JSON.stringify(duLieu) nhưng không dựng chuỗi khổng lồ:
+     mỗi kho là một phần, mỗi tệp đính kèm (có noiDung64) là một phần riêng. */
+  var FNV_DAU = 0x811c9dc5;
+  function fnvTiep(x, s) {
     for (var i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619) >>> 0; }
+    return x;
+  }
+  function chuoiTongKiem(x, dai) {
     var hex = x.toString(16); while (hex.length < 8) hex = '0' + hex;
-    return 'fnv1a-' + hex + '-' + s.length;
+    return 'fnv1a-' + hex + '-' + dai;
+  }
+  function tongKiemCua(du) {
+    var x = FNV_DAU, dai = 0;
+    function an(s) { x = fnvTiep(x, s); dai += s.length; }
+    an('{');
+    Object.keys(du).forEach(function (k, i) {
+      if (i) an(',');
+      an(JSON.stringify(k) + ':');
+      var v = du[k];
+      if (k === 'attachments' && Array.isArray(v)) {
+        an('[');
+        v.forEach(function (r, j) { if (j) an(','); an(JSON.stringify(r)); });
+        an(']');
+      } else an(JSON.stringify(v));
+    });
+    an('}');
+    return chuoiTongKiem(x, dai);
   }
   // JSON ổn định (khóa theo thứ tự chữ cái) để so sánh hai bản ghi
   function on(v) {
@@ -34,17 +56,31 @@
     return JSON.stringify(v === undefined ? null : v);
   }
 
-  /* ---------- Gom dữ liệu hiện có ---------- */
+  /* ---------- Gom dữ liệu hiện có ----------
+     Tệp đính kèm: chỉ SIÊU DỮ LIỆU (không đọc nội dung); nội dung đọc từng tệp khi tạo tệp sao lưu. */
   function gom() {
     return MW.db.giaoDich(CFG.KHO, 'readonly', function (s) {
       var du = {};
       return Promise.all(CFG.KHO.map(function (n) {
         return MW.db.yc(s[n].getAll()).then(function (ds) {
           if (n === 'settings') ds = ds.filter(function (r) { return MW.caiDat.KHOA_THIET_BI.indexOf(r.key) < 0; });
-          if (n === 'attachments') ds = [];      // v1.2 luồng 3: tệp đính kèm CHƯA vào tệp sao lưu (luồng 4); không để Blob thành {} trong JSON
+          if (n === 'attachments') ds = ds.map(function (r) {
+            return { id: r.id, taskId: r.taskId, ten: r.ten, kieu: r.kieu, kichThuoc: r.kichThuoc, daThuNho: !!r.daThuNho, kichThuocGoc: r.kichThuocGoc || r.kichThuoc, ngayTao: r.ngayTao };
+          });
           du[n] = ds;
         });
       })).then(function () { return du; });
+    });
+  }
+  function tongByteDK(ds) { return (ds || []).reduce(function (a, m) { return a + (m.kichThuoc || 0); }, 0); }
+  // Ước tính (chưa tạo tệp): dữ liệu + tệp đính kèm × 4/3
+  function uocTinh() {
+    return gom().then(function (du) {
+      var khac = {};
+      CFG.KHO.forEach(function (n) { if (n !== 'attachments') khac[n] = du[n]; });
+      var byteDuLieu = JSON.stringify(khac).length;
+      var byteTep = tongByteDK(du.attachments);
+      return { soTep: du.attachments.length, byteTep: byteTep, byteDuLieu: byteDuLieu, byteFile: byteDuLieu + Math.ceil(byteTep * 4 / 3) };
     });
   }
   function demBanGhi(du) {
@@ -69,13 +105,54 @@
     return t.slice(11, 16) + ' ' + MW.ngayHienThi(t.slice(0, 10));
   }
 
-  function taoTep() {
+  function docBase64(blob) {
+    return new Promise(function (ok, loi) {
+      var r = new FileReader();
+      r.onload = function () { var t = String(r.result); ok(t.slice(t.indexOf(',') + 1)); };
+      r.onerror = function () { loi(r.error || new Error('Không đọc được tệp đính kèm')); };
+      r.readAsDataURL(blob);
+    });
+  }
+  // opt.kemDinhKem === false: "không kèm tệp đính kèm". Tệp ra là Blob ghép từ nhiều phần (không dựng chuỗi lớn).
+  function taoTep(opt) {
+    var kem = !(opt && opt.kemDinhKem === false);
+    var t0 = Date.now();
     return gom().then(function (du) {
-      var now = new Date();
-      var tep = { app: CFG.TEN, loaiTep: LOAI_TEP, phienBanDuLieu: CFG.PHIEN_BAN_DU_LIEU, phienBanUngDung: CFG.PHIEN_BAN_HIEN_THI,
-        xuatLuc: chuoiLuc(now), soBanGhi: demBanGhi(du), tongKiem: tongKiemCua(du), duLieu: du };
-      var text = JSON.stringify(tep);
-      return { ten: tenTep(now), text: text, blob: new Blob([text], { type: 'application/json' }), soBanGhi: tep.soBanGhi, luc: tep.xuatLuc };
+      var dsDK = kem ? du.attachments : [];
+      du.attachments = dsDK;
+      var phan = [], x = FNV_DAU, dai = 0;
+      function an(s, giu) { x = fnvTiep(x, s); dai += s.length; phan.push(giu || s); }
+      an('{');
+      CFG.KHO.forEach(function (n, i) {
+        if (n === 'attachments') return;
+        if (i) an(',');
+        an(JSON.stringify(n) + ':');
+        an(JSON.stringify(du[n]));
+      });
+      an(',"attachments":[');
+      var chuoi = Promise.resolve();
+      dsDK.forEach(function (m, j) {
+        chuoi = chuoi.then(function () {
+          return MW.dinhKem.docBlob(m.id).then(function (b) {
+            if (b.blob.size !== m.kichThuoc) throw new Error('Tệp đính kèm "' + m.ten + '" không đúng kích thước');
+            return docBase64(b.blob);
+          }).then(function (b64) {
+            var js = JSON.stringify(Object.assign({}, m, { noiDung64: '' }));
+            var s = js.slice(0, -2) + b64 + '"}';      // noiDung64 là khóa cuối; base64 không cần thoát ký tự
+            if (j) an(',');
+            an(s, new Blob([s]));
+          });
+        });
+      });
+      return chuoi.then(function () {
+        an(']'); an('}');
+        var now = new Date();
+        var soBanGhi = demBanGhi(du);
+        var dau = JSON.stringify({ app: CFG.TEN, loaiTep: LOAI_TEP, phienBanDuLieu: CFG.PHIEN_BAN_DU_LIEU, phienBanUngDung: CFG.PHIEN_BAN_HIEN_THI,
+          xuatLuc: chuoiLuc(now), kemDinhKem: kem, soBanGhi: soBanGhi, tongKiem: chuoiTongKiem(x, dai) });
+        var blob = new Blob([dau.slice(0, -1) + ',"duLieu":'].concat(phan, ['}']), { type: 'application/json' });
+        return { ten: tenTep(now), blob: blob, soBanGhi: soBanGhi, luc: chuoiLuc(now), kemDK: kem, soTep: dsDK.length, byteTep: tongByteDK(dsDK), mili: Date.now() - t0 };
+      });
     });
   }
 
@@ -113,13 +190,28 @@
     });
   }
 
-  // Xuất và ghi "sao lưu gần nhất" nếu đã giao tệp
-  function xuat() {
-    return taoTep().then(function (f) {
+  // Xuất và ghi "sao lưu gần nhất" CHỈ khi đã giao tệp
+  function xuat(opt) {
+    return taoTep(opt).then(function (f) {
       return giaoTep(f).then(function (ok) {
         if (!ok) return { ok: false, f: f };
         return MW.caiDat.set('saoLuuGanNhat', f.luc).then(function () { return { ok: true, f: f }; });
       });
+    });
+  }
+  // Có hỏi khi ước tính ≥ mức cảnh báo (NT38). Trả { ok:false, huy:true } nếu người dùng hủy.
+  function xuatCoHoi() {
+    return uocTinh().then(function (u) {
+      if (!u.soTep || u.byteFile < CFG.DINH_KEM.CANH_BAO_TONG) return xuat({ kemDinhKem: true });
+      var dl = MW.dinhKem.dungLuong;
+      return ui.hop({ tieuDe: 'Tệp sao lưu khá lớn',
+        noiDung: 'Tệp sao lưu khoảng ' + dl(u.byteFile) + ' (dữ liệu ' + dl(u.byteDuLieu) + ', ' + u.soTep + ' tệp đính kèm ' + dl(u.byteTep) + '). Tệp lớn có thể chậm hoặc lỗi trên iPhone cũ. Nếu lỗi, hãy chọn "Không kèm tệp đính kèm" hoặc xóa bớt tệp.',
+        nut: [{ ma: 'huy', ten: 'Hủy' }, { ma: 'khong', ten: 'Không kèm tệp đính kèm' }, { ma: 'day', ten: 'Sao lưu đầy đủ', loai: 'chinh' }], macDinh: 'day' })
+        .then(function (ma) {
+          if (ma === 'day') return xuat({ kemDinhKem: true });
+          if (ma === 'khong') return xuat({ kemDinhKem: false });
+          return { ok: false, huy: true };
+        });
     });
   }
 
@@ -164,7 +256,29 @@
         if (kho === 'taskHistory' && typeof r.taskId !== 'string') return L('Có dòng lịch sử thiếu việc liên quan.');
       }
     }
+    var kDK = kiemTraDinhKem(du);
+    if (kDK) return L(kDK);
     return { tep: tep };
+  }
+
+  /* ---------- Kiểm tệp đính kèm trong tệp sao lưu (NT37, NT38) ---------- */
+  var RE_B64 = /^[A-Za-z0-9+\/]*={0,2}$/;
+  function kiemTraDinhKem(du) {
+    var G = CFG.DINH_KEM, DK = MW.dinhKem, idViec = {};
+    du.tasks.forEach(function (t) { idViec[t.id] = 1; });
+    for (var i = 0; i < du.attachments.length; i++) {
+      var r = du.attachments[i], ten = typeof r.ten === 'string' ? r.ten : '';
+      if (!ten) return 'Có tệp đính kèm thiếu tên.';
+      if (typeof r.taskId !== 'string' || !idViec[r.taskId]) return 'Tệp đính kèm "' + ten + '" không thuộc việc nào trong tệp sao lưu.';
+      if (!DK.LOAI[DK.duoiCua(ten)]) return 'Tệp sao lưu có tệp đính kèm loại không được nhận ("' + ten + '"). Không nhập gì cả.';
+      if (typeof r.kichThuoc !== 'number' || Math.floor(r.kichThuoc) !== r.kichThuoc || r.kichThuoc <= 0) return 'Tệp đính kèm "' + ten + '" thiếu kích thước hợp lệ.';
+      if (r.kichThuoc > G.TOI_DA_TEP) return 'Tệp đính kèm "' + ten + '" lớn hơn ' + DK.mb(G.TOI_DA_TEP) + ' nên không hợp lệ.';
+      var b = r.noiDung64;
+      if (typeof b !== 'string' || b.length % 4 !== 0 || !RE_B64.test(b)) return 'Nội dung tệp đính kèm "' + ten + '" trong tệp sao lưu bị hỏng.';
+      var dai = b.length / 4 * 3 - (b.slice(-2) === '==' ? 2 : b.slice(-1) === '=' ? 1 : 0);
+      if (dai !== r.kichThuoc) return 'Tệp đính kèm "' + ten + '" không đúng kích thước: tệp sao lưu có thể bị cắt dở hoặc bị sửa.';
+    }
+    return '';
   }
 
   /* ---------- Kế hoạch nhập ---------- */
@@ -173,8 +287,8 @@
   function tenBanGhi(r) { return r.ten || r.tieuDe || r.ma || r.khoa || r.key || r.id || ''; }
 
   /* chinhSach: 'moiHon' | 'may' | 'tep'  (chỉ dùng khi gộp, cho bản ghi cùng id nhưng khác nội dung) */
-  function lapKeHoach(tepDu, may, che, chinhSach) {
-    var kq = { che: che, kho: {}, ghi: {}, doiMa: 0, boDem: null, mat: 0, vao: 0 };
+  function lapKeHoach(tepDu, may, che, chinhSach, kemDK) {
+    var kq = { che: che, kho: {}, ghi: {}, doiMa: 0, boDem: null, mat: 0, vao: 0, kemDK: !!kemDK, dk: { mat: 0, matByte: 0, vao: 0, vaoByte: 0, tongSau: 0 } };
     var boId = {};     // id việc bị bỏ qua vì trùng lượt định kỳ (bỏ cả lịch sử của chúng)
     CFG.KHO.forEach(function (n) {
       var kh = khoaCua(n);
@@ -185,6 +299,17 @@
       fileDs.forEach(function (r) { fileMap[r[kh]] = r; });
       var t = { moi: 0, giong: 0, xung: [], chiMay: 0, tep: fileDs.length, may: mayDs.length, boQuaLuot: 0 };
       var ghi = [];
+      if (n === 'attachments') {        // v1.2: so theo id; cùng id thì coi là giống (tệp đính kèm không sửa nội dung)
+        fileDs.forEach(function (f) {
+          var m = mayMap[f.id];
+          if (m) { if (m.kichThuoc === f.kichThuoc) t.giong++; else t.xung.push({ ten: f.ten, ghiTep: false }); return; }
+          if (che !== 'thay' && boId[f.taskId]) { t.boQuaLuot++; return; }
+          t.moi++; ghi.push(f);
+        });
+        mayDs.forEach(function (m) { if (!fileMap[m.id]) t.chiMay++; });
+        kq.kho[n] = t; kq.ghi[n] = ghi;
+        return;
+      }
       // v1.1: lượt việc định kỳ (cùng quy tắc, cùng ngày lượt) đã có trong máy với mã nội bộ khác thì bỏ qua bản trùng
       var luotMay = {};
       if (n === 'tasks') mayDs.forEach(function (x) { if (x.ruleId && x.luotDinhKy) luotMay[x.ruleId + '|' + x.luotDinhKy] = 1; });
@@ -231,9 +356,22 @@
 
     if (che === 'thay') {
       CFG.KHO.forEach(function (n) { kq.ghi[n] = tepDu[n].filter(function (r) { return !(n === 'settings' && (MW.caiDat.KHOA_THIET_BI.indexOf(r.key) >= 0 || BO_QUA_CAI_DAT_NHAP.indexOf(r.key) >= 0)); }); });
+      if (!kemDK) kq.ghi.attachments = [];  // tệp "không kèm": tệp đính kèm của việc còn tồn tại được giữ (xem ghiKeHoach)
       kq.boDem = null;                     // lấy nguyên bộ đếm trong tệp
-      kq.mat = tongBanGhi(demBanGhi(may), true);
-      kq.vao = tongBanGhi(demBanGhi(kq.ghi), true);
+      var soMay = demBanGhi(may), soVao = demBanGhi(kq.ghi);
+      soMay.attachments = 0; soVao.attachments = 0;
+      kq.mat = tongBanGhi(soMay, true);
+      kq.vao = tongBanGhi(soVao, true);
+      var idTep = {}, idViecTep = {};
+      tepDu.attachments.forEach(function (r) { idTep[r.id] = 1; });
+      tepDu.tasks.forEach(function (t) { idViecTep[t.id] = 1; });
+      may.attachments.forEach(function (m) {
+        var mat = kemDK ? !idTep[m.id] : !idViecTep[m.taskId];
+        if (mat) { kq.dk.mat++; kq.dk.matByte += m.kichThuoc || 0; }
+      });
+      kq.dk.vao = kemDK ? tepDu.attachments.length : 0;
+      kq.dk.vaoByte = kemDK ? tongByteDK(tepDu.attachments) : 0;
+      kq.dk.tongSau = kemDK ? kq.dk.vaoByte : tongByteDK(may.attachments) - kq.dk.matByte;
       return kq;
     }
 
@@ -258,29 +396,55 @@
       bd.task = Math.max(bd.task || 0, maxSo);
     }
     kq.boDem = bd;
+    kq.dk.vao = kq.ghi.attachments.length;
+    kq.dk.vaoByte = tongByteDK(kq.ghi.attachments);
+    kq.dk.tongSau = tongByteDK(may.attachments) + kq.dk.vaoByte;
     kq.vao = tongBanGhi(Object.keys(kq.ghi).reduce(function (o, k) { o[k] = kq.ghi[k].length; return o; }, {}), true);
     return kq;
   }
 
   /* ---------- Ghi (MỘT giao dịch) ---------- */
+  function giaiMaDK(r) {
+    var DK = MW.dinhKem, lo = DK.LOAI[DK.duoiCua(r.ten)];
+    if (!lo) throw new Error('Loại tệp đính kèm không được nhận');
+    var bin = atob(r.noiDung64);
+    if (bin.length !== r.kichThuoc) throw new Error('Tệp đính kèm không đúng kích thước');
+    var u8 = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    return { id: r.id, taskId: r.taskId, ten: DK.lamSachTen(r.ten), kieu: lo[0], kichThuoc: u8.length, noiDung: new Blob([u8], { type: lo[0] }),
+      daThuNho: !!r.daThuNho, kichThuocGoc: r.kichThuocGoc || u8.length, ngayTao: r.ngayTao };
+  }
   function ghiKeHoach(kh, tepDu) {
+    var dkMoi;
+    try { dkMoi = (kh.ghi.attachments || []).map(giaiMaDK); }          // giải mã TRƯỚC khi mở giao dịch: hỏng thì chưa đụng gì
+    catch (e) { return Promise.reject(e); }
     return MW.db.giaoDich(CFG.KHO, 'readwrite', function (s) {
       var yc = MW.db.yc, cho = [];
       var giuThietBi = Promise.resolve([]);
       if (kh.che === 'thay') {
         giuThietBi = Promise.all(MW.caiDat.KHOA_THIET_BI.map(function (k) { return yc(s.settings.get(k)); })).then(function (ds) { return ds.filter(Boolean); });
-        CFG.KHO.forEach(function (n) { if (n !== 'attachments') cho.push(yc(s[n].clear())); });    // tệp đính kèm chưa có trong tệp sao lưu nên không xóa; chỉ dọn tệp mồ côi bên dưới
+        // tệp "kèm": thay hết tệp đính kèm; tệp "không kèm": giữ, chỉ dọn tệp mồ côi bên dưới
+        CFG.KHO.forEach(function (n) { if (n !== 'attachments' || kh.kemDK) cho.push(yc(s[n].clear())); });
       }
       return giuThietBi.then(function (giu) {
         CFG.KHO.forEach(function (n) {
-          kh.ghi[n].forEach(function (r) { cho.push(yc(s[n].put(r))); });
+          if (n === 'attachments') dkMoi.forEach(function (r) { cho.push(yc(s.attachments.put(r))); });
+          else kh.ghi[n].forEach(function (r) { cho.push(yc(s[n].put(r))); });
         });
         giu.forEach(function (r) { cho.push(yc(s.settings.put(r))); });
         if (kh.che === 'gop' && kh.boDem) cho.push(yc(s.settings.put({ key: 'boDem', value: kh.boDem })));
         cho.push(yc(s.settings.put({ key: 'phienBanDuLieu', value: CFG.PHIEN_BAN_DU_LIEU })));
         return Promise.all(cho).then(function () {
+          if (!dkMoi.length) return null;
+          return yc(s.attachments.getAll()).then(function (ds) {
+            var co = {}; ds.forEach(function (r) { co[r.id] = r; });
+            dkMoi.forEach(function (r) {
+              var x = co[r.id];
+              if (!x || !x.noiDung || x.noiDung.size !== r.kichThuoc) throw new Error('Ghi tệp đính kèm "' + r.ten + '" không khớp');
+            });
+          });
+        }).then(function () {
           if (kh.che !== 'thay') return null;
-          // Thay thế: bỏ tệp đính kèm của những việc không còn tồn tại
           return yc(s.tasks.getAllKeys()).then(function (ids) {
             var co = {}; ids.forEach(function (k) { co[k] = 1; });
             return yc(s.attachments.getAll()).then(function (ds) {
@@ -303,26 +467,44 @@
     var dongGan = h('p', { class: 'dam', id: 'sl-gan' });
     var hopDem = h('div', { class: 'phu', text: 'Đang đếm…' });
     var kqXuat = h('p', { class: 'phu nho', id: 'sl-kq-xuat', role: 'status' });
-    var nutXuat = h('button', { type: 'button', class: 'nut nut-chinh', id: 'sl-xuat', text: 'Xuất sao lưu JSON', onclick: function () {
-      nutXuat.disabled = true; kqXuat.textContent = 'Đang tạo tệp…';
-      xuat().then(function (r) {
-        kqXuat.textContent = r.ok ? 'Đã tạo tệp ' + r.f.ten + '. Hãy cất tệp ở nơi an toàn (ví dụ Lưu vào Tệp, Google Drive).' : 'Chưa lưu tệp (đã hủy).';
-        if (r.ok) { dongGan.textContent = 'Sao lưu gần nhất: ' + hienLuc(r.f.luc); ui.toast('Đã xuất tệp sao lưu'); }
+    var dl = function (n) { return MW.dinhKem.dungLuong(n); };
+    var dongUoc = h('p', { class: 'phu', id: 'sl-uoc-tinh' });
+    var canhBaoLon = h('p', { class: 'canh-bao', id: 'sl-canh-bao-lon', hidden: true, text: 'Tệp lớn có thể chậm hoặc lỗi trên iPhone cũ. Nếu lỗi, hãy chọn "Sao lưu, không kèm tệp đính kèm" hoặc xóa bớt tệp.' });
+    function chayXuat(kieu) {
+      nutXuat.disabled = true; nutXuatKhong.disabled = true; kqXuat.textContent = 'Đang tạo tệp…';
+      (kieu === 'khong' ? xuat({ kemDinhKem: false }) : xuatCoHoi()).then(function (r) {
+        if (r.huy) { kqXuat.textContent = 'Đã hủy, chưa tạo tệp.'; return; }
+        if (r.ok) {
+          var f = r.f;
+          kqXuat.textContent = 'Đã tạo tệp ' + f.ten + ' (' + dl(f.blob.size) + ', ' + (f.kemDK ? (f.soTep ? f.soTep + ' tệp đính kèm' : 'không có tệp đính kèm') : 'không kèm tệp đính kèm') + ', ' + (f.mili / 1000).toFixed(1).replace('.', ',') + ' giây). Hãy cất tệp ở nơi an toàn (ví dụ Lưu vào Tệp, Google Drive).';
+          dongGan.textContent = 'Sao lưu gần nhất: ' + hienLuc(f.luc); ui.toast('Đã xuất tệp sao lưu');
+        } else kqXuat.textContent = 'Chưa lưu tệp (đã hủy).';
         MW.bus.emit('daSaoLuu');
-      }).catch(function (e) { kqXuat.textContent = ''; ui.toast(MW.loiChu(e, 'Xuất sao lưu'), { loai: 'loi' }); })
-        .then(function () { nutXuat.disabled = false; });
-    } });
+      }).catch(function (e) {
+        kqXuat.textContent = 'Chưa tạo được tệp sao lưu (có thể do thiếu bộ nhớ). Chưa ghi nhận "Sao lưu gần nhất". Hãy thử "Sao lưu, không kèm tệp đính kèm" hoặc xóa bớt tệp đính kèm.';
+        ui.toast(MW.loiChu(e, 'Xuất sao lưu'), { loai: 'loi' });
+      }).then(function () { nutXuat.disabled = false; nutXuatKhong.disabled = false; });
+    }
+    var nutXuat = h('button', { type: 'button', class: 'nut nut-chinh', id: 'sl-xuat', text: 'Xuất sao lưu JSON', onclick: function () { chayXuat('day'); } });
+    var nutXuatKhong = h('button', { type: 'button', class: 'nut', id: 'sl-xuat-khong', hidden: true, text: 'Sao lưu, không kèm tệp đính kèm', onclick: function () { chayXuat('khong'); } });
     khoiXuat.appendChild(dongGan);
     khoiXuat.appendChild(hopDem);
-    khoiXuat.appendChild(nutXuat);
+    khoiXuat.appendChild(dongUoc);
+    khoiXuat.appendChild(canhBaoLon);
+    khoiXuat.appendChild(h('div', { class: 'sl-nut' }, nutXuat, nutXuatKhong));
     khoiXuat.appendChild(kqXuat);
-    if (MW.dinhKem && MW.dinhKem.CHUA_SAO_LUU) khoiXuat.appendChild(h('p', { class: 'canh-bao', id: 'sl-luu-y-dk', text: 'Tệp đính kèm của việc CHƯA nằm trong tệp sao lưu (bản thử). Phục hồi chế độ Thay thế giữ nguyên tệp đính kèm của những việc còn tồn tại.' }));
-    khoiXuat.appendChild(h('p', { class: 'phu nho', text: 'Tệp gồm toàn bộ việc, sự kiện, ngày đáng nhớ, thông báo và cài đặt (trừ vài thiết lập riêng của máy). Dùng để chuyển sang máy khác hoặc phòng khi mất dữ liệu. Gỡ ứng dụng hay xóa dữ liệu duyệt web sẽ làm mất dữ liệu trên máy; không có bảo đảm tuyệt đối, hãy sao lưu định kỳ.' }));
+    khoiXuat.appendChild(h('p', { class: 'phu nho', text: 'Tệp gồm toàn bộ việc, sự kiện, ngày đáng nhớ, thông báo, cài đặt và TỆP ĐÍNH KÈM của việc (trừ vài thiết lập riêng của máy). Dùng để chuyển sang máy khác hoặc phòng khi mất dữ liệu. Gỡ ứng dụng hay xóa dữ liệu duyệt web sẽ làm mất dữ liệu trên máy; không có bảo đảm tuyệt đối, hãy sao lưu định kỳ.' }));
     goc.appendChild(khoiXuat);
 
     function napThongTin() {
       var gan = MW.caiDat.get('saoLuuGanNhat');
       dongGan.textContent = gan ? 'Sao lưu gần nhất: ' + hienLuc(gan) : 'Chưa sao lưu lần nào trên máy này.';
+      uocTinh().then(function (u) {
+        nutXuatKhong.hidden = !u.soTep;
+        dongUoc.textContent = u.soTep ? 'Dữ liệu ' + dl(u.byteDuLieu) + ' · Tệp đính kèm ' + u.soTep + ' tệp, ' + dl(u.byteTep) + ' (tệp sao lưu đầy đủ ≈ ' + dl(u.byteFile) + ')'
+          : 'Dữ liệu ' + dl(u.byteDuLieu) + ' · Chưa có tệp đính kèm.';
+        canhBaoLon.hidden = !(u.soTep && u.byteFile >= CFG.DINH_KEM.CANH_BAO_TONG);
+      }).catch(function () { dongUoc.textContent = ''; });
       return MW.db.thongKe().then(function (tk) {
         MW.xoaCon(hopDem);
         var ul = h('ul', { class: 'ds-dem' });
@@ -354,8 +536,15 @@
       var f = oTep.files && oTep.files[0];
       if (!f) return;
       MW.xoaCon(vungNhap);
-      vungNhap.appendChild(h('p', { class: 'phu', text: 'Đang đọc tệp…' }));
-      docTep(f).then(function (text) {
+      var hoiTruoc = f.size >= CFG.DINH_KEM.CANH_BAO_TONG
+        ? ui.hoi({ tieuDe: 'Tệp sao lưu lớn', noiDung: 'Tệp khoảng ' + dl(f.size) + '. Đọc tệp lớn có thể chậm hoặc lỗi trên iPhone cũ. Nếu lỗi, dữ liệu hiện có vẫn nguyên vẹn. Tiếp tục đọc?', nutXacNhan: 'Đọc tệp' })
+        : Promise.resolve(true);
+      hoiTruoc.then(function (co) {
+        if (!co) { oTep.value = ''; return null; }
+        vungNhap.appendChild(h('p', { class: 'phu', text: 'Đang đọc tệp…' }));
+        return docTep(f);
+      }).then(function (text) {
+        if (text === null) return;
         var kt = kiemTraTep(text);
         if (kt.loi) { baoLoi(kt.loi); return; }
         return gom().then(function (may) { xemTruoc(kt.tep, may, f.name); });
@@ -373,14 +562,14 @@
       var du = tep.duLieu;
       var tongMay = tongBanGhi(demBanGhi(may), true);
       var daLuuBanHienTai = tongMay === 0;
-      var che = 'gop', chinhSach = 'moiHon', kh = null;
+      var che = 'gop', chinhSach = 'moiHon', kh = null, kemDK = tep.kemDinhKem === true;
       MW.xoaCon(vungNhap);
 
       var khungKq = h('div', { class: 'sl-kq' });
       var nutNhap = h('button', { type: 'button', class: 'nut nut-chinh', id: 'sl-nhap-nut', text: 'Nhập dữ liệu', disabled: true });
       var nutLuuMay = h('button', { type: 'button', class: 'nut', id: 'sl-luu-may', text: 'Lưu bản hiện tại', onclick: function () {
         nutLuuMay.disabled = true;
-        xuat().then(function (r) {
+        xuatCoHoi().then(function (r) {
           if (r.ok) { daLuuBanHienTai = true; ui.toast('Đã lưu bản hiện tại'); napThongTin(); }
           capNhatNut();
         }).catch(function (e) { ui.toast(MW.loiChu(e, 'Lưu bản hiện tại'), { loai: 'loi' }); }).then(function () { nutLuuMay.disabled = daLuuBanHienTai; });
@@ -394,7 +583,7 @@
       }
 
       function veKq() {
-        kh = lapKeHoach(du, may, che, chinhSach);
+        kh = lapKeHoach(du, may, che, chinhSach, kemDK);
         MW.xoaCon(khungKq);
         if (che === 'gop') {
           var bang = h('table', { class: 'sl-bang' },
@@ -414,7 +603,7 @@
           if (kh.kho.tasks && kh.kho.tasks.boQuaLuot) khungKq.appendChild(h('p', { class: 'canh-bao', id: 'sl-bo-qua-luot', text: 'Bỏ qua ' + kh.kho.tasks.boQuaLuot + ' việc định kỳ trong tệp vì máy này đã có lượt cùng quy tắc, cùng ngày.' }));
           if (kh.doiMa) khungKq.appendChild(h('p', { class: 'canh-bao', text: kh.doiMa + ' việc trong tệp trùng mã CV với việc khác trong máy nên sẽ được cấp mã CV mới.' }));
           var dsXung = [];
-          CFG.KHO.forEach(function (n) { if (n !== 'settings' && n !== 'notifications') kh.kho[n].xung.forEach(function (x) { dsXung.push(TEN_KHO[n] + ': ' + x.ten + (x.ghiTep ? ' (lấy bản trong tệp)' : ' (giữ bản trong máy)')); }); });
+          CFG.KHO.forEach(function (n) { if (n !== 'settings' && n !== 'notifications' && n !== 'attachments') kh.kho[n].xung.forEach(function (x) { dsXung.push(TEN_KHO[n] + ': ' + x.ten + (x.ghiTep ? ' (lấy bản trong tệp)' : ' (giữ bản trong máy)')); }); });
           if (dsXung.length) {
             var sel = h('select', { id: 'sl-chinh-sach', class: 'o-nhap', 'aria-label': 'Khi cùng một mục khác nội dung' },
               h('option', { value: 'moiHon', text: 'Giữ bản được sửa gần đây hơn' }),
@@ -432,16 +621,25 @@
         } else {
           khungKq.appendChild(h('div', { class: 'canh-bao', id: 'sl-tom-tat', text: 'Thay thế: ' + MW.soHienThi(kh.mat) + ' bản ghi đang có trong máy sẽ bị xóa và thay bằng ' + MW.soHienThi(kh.vao) + ' bản ghi trong tệp. Thiết lập riêng của máy (sao lưu gần nhất, hướng dẫn cài) được giữ lại.' }));
         }
+        khungKq.appendChild(h('p', { class: kh.dk.mat ? 'canh-bao' : 'phu nho', id: 'sl-dk-tom-tat', text: chuoiDK(kh) }));
+        if (kh.dk.tongSau > CFG.DINH_KEM.TOI_DA_TONG) khungKq.appendChild(h('p', { class: 'canh-bao', id: 'sl-dk-vuot', text: 'Sau khi nhập, tệp đính kèm toàn máy là ' + dl(kh.dk.tongSau) + ', vượt mức ' + MW.dinhKem.mb(CFG.DINH_KEM.TOI_DA_TONG) + '. Vẫn nhập được nhưng chưa thêm được tệp mới cho đến khi xóa bớt.' }));
         nutNhap.textContent = che === 'gop' ? 'Nhập (gộp)' : 'Nhập (thay thế)';
         nutNhap.className = 'nut ' + (che === 'gop' ? 'nut-chinh' : 'nut-nguy');
       }
 
+      function chuoiDK(k) {
+        var d = k.dk;
+        if (k.che === 'gop') return !kemDK ? 'Tệp sao lưu này không kèm tệp đính kèm: tệp đính kèm trong máy được giữ nguyên.'
+          : 'Tệp đính kèm: thêm ' + d.vao + ' tệp (' + dl(d.vaoByte) + '); tệp đã có trong máy giữ nguyên. Không có tệp nào bị xóa.';
+        if (!kemDK) return 'Tệp sao lưu này không kèm tệp đính kèm. Tệp đính kèm của việc còn trong tệp được giữ; ' + d.mat + ' tệp (' + dl(d.matByte) + ') của việc không còn sẽ bị xóa.';
+        return 'Tệp đính kèm: khôi phục ' + d.vao + ' tệp (' + dl(d.vaoByte) + '); ' + d.mat + ' tệp (' + dl(d.matByte) + ') trong máy không có trong tệp sẽ bị xóa.';
+      }
       function chonChe(ma, nhan, mota) {
         var r = h('input', { type: 'radio', name: 'sl-che', value: ma, checked: che === ma, onchange: function () { che = ma; veKq(); } });
         return h('label', { class: 'dong-bat sl-che' }, r, h('span', null, h('strong', { text: nhan }), h('span', { class: 'phu nho sl-che-mo', text: mota })));
       }
       vungNhap.appendChild(h('div', { class: 'sl-ten-tep' }, h('strong', { text: 'Tệp: ' + tenTepNhap }),
-        h('p', { class: 'phu nho', text: 'Xuất lúc ' + hienLuc(tep.xuatLuc) + ' · phiên bản ứng dụng ' + tep.phienBanUngDung + ' · ' + MW.soHienThi(tongBanGhi(tep.soBanGhi, true)) + ' bản ghi (chưa tính cài đặt).' })));
+        h('p', { class: 'phu nho', text: 'Xuất lúc ' + hienLuc(tep.xuatLuc) + ' · phiên bản ứng dụng ' + tep.phienBanUngDung + ' · ' + MW.soHienThi(tongBanGhi(tep.soBanGhi, true)) + ' bản ghi (chưa tính cài đặt) · ' + (kemDK ? (du.attachments.length ? du.attachments.length + ' tệp đính kèm (' + dl(tongByteDK(du.attachments)) + ')' : 'không có tệp đính kèm') : 'không kèm tệp đính kèm') + '.' })));
       vungNhap.appendChild(h('fieldset', { class: 'nhom-chon' }, h('legend', { text: 'Cách nhập' }),
         chonChe('gop', 'Gộp (khuyên dùng)', 'Giữ dữ liệu đang có, thêm phần mới từ tệp'),
         chonChe('thay', 'Thay thế', 'Xóa dữ liệu hiện có rồi ghi lại đúng như trong tệp')));
@@ -453,13 +651,13 @@
         if (!daLuuBanHienTai) return;
         nutNhap.disabled = true;
         var xacNhan = che === 'thay'
-          ? ui.hoi({ tieuDe: 'Thay thế toàn bộ dữ liệu?', noiDung: 'Sẽ xóa ' + MW.soHienThi(kh.mat) + ' bản ghi đang có trong máy và thay bằng ' + MW.soHienThi(kh.vao) + ' bản ghi trong tệp. Bạn đã lưu bản hiện tại để quay lại nếu cần.', nutXacNhan: 'Thay thế', nguyHiem: true })
+          ? ui.hoi({ tieuDe: 'Thay thế toàn bộ dữ liệu?', noiDung: 'Sẽ xóa ' + MW.soHienThi(kh.mat) + ' bản ghi đang có trong máy và thay bằng ' + MW.soHienThi(kh.vao) + ' bản ghi trong tệp. ' + chuoiDK(kh) + ' Bạn đã lưu bản hiện tại để quay lại nếu cần.', nutXacNhan: 'Thay thế', nguyHiem: true })
           : Promise.resolve(true);
         xacNhan.then(function (co) {
           if (!co) return null;
           // Tính lại kế hoạch ngay trước khi ghi (dữ liệu có thể vừa đổi), rồi ghi trong MỘT giao dịch
           return gom().then(function (mayMoi) {
-            var kh2 = lapKeHoach(du, mayMoi, che, chinhSach);
+            var kh2 = lapKeHoach(du, mayMoi, che, chinhSach, kemDK);
             return ghiKeHoach(kh2, du).then(function () { return kh2; });
           }).then(function (kh2) {
             return MW.caiDat.tai().then(function () {
@@ -482,5 +680,5 @@
 
   ui.dangKy({ id: 'sao-luu', ten: 'Sao lưu – phục hồi', bieuTuong: '⇅', vung: 'them', thuTu: 30, moTa: 'Xuất, nhập tệp sao lưu JSON; chuyển sang máy khác', ve: veSaoLuu });
 
-  MW.saoLuu = { giaoTep: giaoTep, taoTep: taoTep, xuat: xuat, kiemTraTep: kiemTraTep, lapKeHoach: lapKeHoach, tongKiemCua: tongKiemCua, gom: gom };
+  MW.saoLuu = { giaoTep: giaoTep, taoTep: taoTep, xuat: xuat, xuatCoHoi: xuatCoHoi, uocTinh: uocTinh, kiemTraTep: kiemTraTep, lapKeHoach: lapKeHoach, tongKiemCua: tongKiemCua, gom: gom };
 })();

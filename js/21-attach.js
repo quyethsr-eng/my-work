@@ -8,14 +8,13 @@
    - Một giao dịch ghi tệp + dòng lịch sử; đọc lại so kích thước; lỗi thì không để bản ghi dở.
    - Việc mới chưa lưu: tệp giữ trong bộ nhớ, ghi cùng giao dịch tạo việc (ghiVao).
    - Xóa tệp: hỏi xác nhận, xóa hẳn (không qua Thùng rác). Xóa hẳn việc: xóa tệp theo (xoaTheoViec).
-   Chưa nằm trong tệp sao lưu (luồng 4): CHUA_SAO_LUU = true để form nhắc người dùng.
+   Sao lưu/phục hồi có tệp đính kèm: 15-backup.js (luồng 4). Màn Dung lượng: veDungLuong.
    ===================================================================== */
 (function () {
   'use strict';
   var MW = window.MW, h = MW.h;
   var CFG = MW.CFG, G = CFG.DINH_KEM;
   var yc = function () { return MW.db.yc.apply(null, arguments); };
-  var CHUA_SAO_LUU = true;
 
   /* ---------- Bảng loại tệp (đuôi -> kiểu lưu, nhóm) ---------- */
   var LOAI = {
@@ -406,9 +405,6 @@
       if (tg >= G.CANH_BAO_TONG) {
         node.appendChild(h('p', { class: 'canh-bao', role: 'status', id: opt.tien + '-dk-canhbao', text: 'Tổng tệp đính kèm toàn máy đã ' + dl(tg) + ' / ' + mb(G.TOI_DA_TONG) + '. Gần đầy: hãy xóa bớt tệp không cần.' }));
       }
-      if (CHUA_SAO_LUU) {
-        node.appendChild(h('p', { class: 'phu nho', id: opt.tien + '-dk-luuy', text: 'Lưu ý: bản thử này CHƯA đưa tệp đính kèm vào tệp sao lưu JSON (sẽ có ở bước sau). Đừng chỉ lưu tệp quan trọng ở đây.' }));
-      }
     }
 
     function dong(m, i) {
@@ -484,10 +480,41 @@
     };
   }
 
+  /* ---------- Màn Dung lượng (Cài đặt) ---------- */
+  function veDungLuong(node) {
+    MW.xoaCon(node);
+    node.appendChild(h('p', { class: 'phu', text: 'Đang đếm…' }));
+    var uoc = (navigator.storage && navigator.storage.estimate) ? navigator.storage.estimate().catch(function () { return null; }) : Promise.resolve(null);
+    return Promise.all([thongKe(5), uoc]).then(function (kq) {
+      var tk = kq[0], e = kq[1];
+      MW.xoaCon(node);
+      var pt = Math.min(100, Math.round(tk.byte / G.TOI_DA_TONG * 100));
+      node.appendChild(h('p', { class: 'dam', id: 'dl-tong', text: 'Tệp đính kèm: ' + dl(tk.byte) + ' / ' + mb(G.TOI_DA_TONG) + ' (' + tk.soTep + ' tệp)' }));
+      var bar = h('div', { class: 'dl-thanh', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(pt), 'aria-label': 'Đã dùng ' + pt + '% mức tệp đính kèm' },
+        h('span', { style: 'width:' + pt + '%' }));
+      node.appendChild(bar);
+      node.appendChild(h('p', { class: 'phu nho', id: 'dl-pt', text: pt + '%' }));
+      if (tk.byte >= G.CANH_BAO_TONG) node.appendChild(h('p', { class: 'canh-bao', id: 'dl-canh-bao', text: 'Tổng tệp đính kèm đã từ ' + mb(G.CANH_BAO_TONG) + ': tệp sao lưu sẽ lớn, có thể chậm hoặc lỗi trên iPhone cũ. Hãy xóa bớt tệp không cần.' }));
+      if (e && e.quota != null && e.usage != null) node.appendChild(h('p', { class: 'phu nho', id: 'dl-trinh-duyet', text: 'Trình duyệt cho phép khoảng ' + dl(e.quota) + ', đã dùng ' + dl(e.usage) + ' (chung cho cả tên miền).' }));
+      if (tk.lonNhat.length) {
+        node.appendChild(h('h3', { class: 'dk-tieu', text: 'Tệp lớn nhất' }));
+        var ul = h('ul', { class: 'dk-ds', id: 'dl-lon' });
+        tk.lonNhat.forEach(function (m) {
+          ul.appendChild(h('li', { class: 'dk-dong' },
+            h('span', { class: 'dk-ten', text: m.ten + (m.maViec ? ' (' + m.maViec + ')' : '') }),
+            h('span', { class: 'phu nho', text: dl(m.kichThuoc) }),
+            h('a', { class: 'nut nut-nho', href: '#/viec/' + encodeURIComponent(m.taskId), text: 'Mở việc', 'aria-label': 'Mở việc chứa ' + m.ten })));
+        });
+        node.appendChild(ul);
+      }
+      node.appendChild(h('p', { class: 'phu nho', text: 'Gỡ ứng dụng hoặc xóa dữ liệu trình duyệt sẽ mất toàn bộ dữ liệu, kể cả tệp đính kèm. Hãy sao lưu định kỳ (tệp sao lưu đã gồm tệp đính kèm).' }));
+    }).catch(function (e) { MW.xoaCon(node); node.appendChild(h('p', { class: 'canh-bao', text: MW.loiChu(e, 'Đếm dung lượng') })); });
+  }
+
   MW.dinhKem = {
     LOAI: LOAI, dungLuong: dl, mb: mb, lamSachTen: lamSachTen, xuLyTep: xuLyTep, kiemGioiHan: kiemGioiHan,
     taiTheoViec: taiTheoViec, demTheoViec: demTheoViec, thongKe: thongKe, docBlob: docBlob,
     ghiMot: ghiMot, ghiVao: ghiVao, xoaMot: xoaMot, xoaTheoViec: xoaTheoViec,
-    giao: giao, xemAnh: xemAnh, khoiTrongForm: khoiTrongForm, CHUA_SAO_LUU: CHUA_SAO_LUU
+    giao: giao, xemAnh: xemAnh, khoiTrongForm: khoiTrongForm, duoiCua: duoiCua, veDungLuong: veDungLuong
   };
 })();
